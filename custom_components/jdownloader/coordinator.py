@@ -1,5 +1,3 @@
-"""Coordinator for JDownloader Local API integration."""
-
 import asyncio
 import datetime
 import logging
@@ -27,7 +25,6 @@ _LOGGER = logging.getLogger(__name__)
 @dataclass
 class JDStatus:
     """Status data from JDownloader."""
-
     running: bool = False
     connected: bool = False
     state: str = "IDLE"
@@ -54,7 +51,6 @@ class JDStatus:
 @dataclass
 class JDLink:
     """A single download link."""
-
     uuid: int = 0
     name: str = ""
     url: str = ""
@@ -74,7 +70,6 @@ class JDLink:
 @dataclass
 class JDPackage:
     """A download package."""
-
     uuid: int = 0
     name: str = ""
     bytes_loaded: int = 0
@@ -95,17 +90,8 @@ class JDPackage:
 
 
 @dataclass
-class JDFolder:
-    """A folder in the JDownloader save-to directory."""
-
-    path: str = ""
-    name: str = ""
-
-
-@dataclass
 class JDownloaderData:
     """All data from JDownloader."""
-
     status: JDStatus = field(default_factory=JDStatus)
     packages: list[JDPackage] = field(default_factory=list)
     links: list[JDLink] = field(default_factory=list)
@@ -134,14 +120,9 @@ class JDownloaderCoordinator(DataUpdateCoordinator[JDownloaderData]):
         self._session: aiohttp.ClientSession | None = None
 
     @property
-    def data(self) -> JDownloaderData:
-        """Return data."""
-        return super().data
-
-    @property
-    def status(self) -> JDStatus:
+    def status(self) -> JDStatus | None:
         """Return status."""
-        return self.data.status if self.data else JDStatus()
+        return self.data.status if self.data else None
 
     @property
     def packages(self) -> list[JDPackage]:
@@ -184,11 +165,11 @@ class JDownloaderCoordinator(DataUpdateCoordinator[JDownloaderData]):
                     resp.raise_for_status()
                     return await resp.json()
         except asyncio.TimeoutError as err:
-            raise UpdateFailed(f"Timeout connecting to {url}")
+            raise UpdateFailed(f"Timeout connecting to {url}") from err
         except aiohttp.ClientError as err:
-            raise UpdateFailed(f"Error connecting to {url}: {err}")
+            raise UpdateFailed(f"Error connecting to {url}: {err}") from err
         except Exception as err:
-            raise UpdateFailed(f"Error calling {url}: {err}")
+            raise UpdateFailed(f"Error calling {url}: {err}") from err
 
     async def _async_update_data(self) -> JDownloaderData:
         """Fetch all data from JDownloader API."""
@@ -199,8 +180,6 @@ class JDownloaderCoordinator(DataUpdateCoordinator[JDownloaderData]):
             result = await self._api_call(API_PING)
             data.connected = result.get("data", False)
         except UpdateFailed:
-            return data
-        except Exception:
             return data
 
         if not data.connected:
@@ -214,7 +193,6 @@ class JDownloaderCoordinator(DataUpdateCoordinator[JDownloaderData]):
                 running=status_data.get("running", False),
                 connected=status_data.get("connected", True),
                 state=status_data.get("state", "IDLE"),
-                download_speed=0,  # Fetched separately
                 download_size=status_data.get("download_size", 0),
                 downloaded_bytes=status_data.get("downloaded_bytes", 0),
                 total_bytes=status_data.get("total_bytes", 0),
@@ -290,14 +268,11 @@ class JDownloaderCoordinator(DataUpdateCoordinator[JDownloaderData]):
                 )
                 for p in pkg_list
             ]
-
-            # Collect unique folders
             save_to_set: set[str] = set()
             for p in data.packages:
                 if p.save_to:
                     save_to_set.add(p.save_to)
             data.folders = sorted(save_to_set)
-
         except UpdateFailed:
             pass
 

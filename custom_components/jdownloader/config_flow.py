@@ -6,8 +6,7 @@ from typing import Any
 import aiohttp
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, OptionsFlow
-from homeassistant.const import CONF_NAME, CONF_URL
-from homeassistant.core import callback
+from homeassistant.const import CONF_NAME
 from homeassistant.data_entry_flow import FlowResult
 
 from .const import (
@@ -37,7 +36,6 @@ class JDownloaderConfigFlow(ConfigFlow, domain=DOMAIN):
             try:
                 api_url = user_input.get(CONF_API_URL, DEFAULT_API_URL)
                 await self._test_api_connection(api_url)
-                # Unique ID based on URL to allow multiple instances
                 unique_id = api_url.replace("http://", "").replace("https://", "").replace("/", "").strip()
                 await self.async_set_unique_id(unique_id)
                 self._abort_if_unique_id_configured()
@@ -53,8 +51,6 @@ class JDownloaderConfigFlow(ConfigFlow, domain=DOMAIN):
                 )
             except CannotConnect:
                 errors["base"] = "cannot_connect"
-            except InvalidAuth:
-                errors["base"] = "invalid_auth"
             except Exception:  # pylint: disable=broad-except
                 _LOGGER.exception("Unexpected exception")
                 errors["base"] = "unknown"
@@ -78,7 +74,7 @@ class JDownloaderConfigFlow(ConfigFlow, domain=DOMAIN):
         try:
             async with aiohttp.ClientSession() as session:
                 url = f"{api_url}/device/ping"
-                async with session.get(url, timeout=10) as resp:
+                async with session.get(url, timeout=aiohttp.ClientTimeout(total=10)) as resp:
                     if resp.status == 200:
                         data = await resp.json()
                         if data.get("data"):
@@ -121,7 +117,3 @@ class JDownloaderOptionsFlow(OptionsFlow):
 
 class CannotConnect(Exception):
     """Error to indicate cannot connect."""
-
-
-class InvalidAuth(Exception):
-    """Error to indicate invalid authentication."""

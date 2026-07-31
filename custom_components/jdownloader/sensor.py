@@ -11,10 +11,9 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import PERCENTAGE, UnitOfInformation
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import EntityCategory
-from homeassistant.helpers.entity_platform import AddEntitiesHook
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .const import (
@@ -26,17 +25,16 @@ from .const import (
     SENSOR_SPEED,
     SENSOR_STATUS,
 )
-from .coordinator import JDownloaderCoordinator
+from .coordinator import JDownloaderCoordinator, JDownloaderData
 
 _LOGGER = logging.getLogger(__name__)
 
 
-@dataclass(frozen=True, kw_only=True)
+@dataclass(frozen=True)
 class JDownloaderSensorEntityDescription(SensorEntityDescription):
     """Describes JDownloader sensor entity."""
-
-    value_fn: Callable[[Any], str | int | float | None] | None = None
-    extra_attr_fn: Callable[[Any], dict[str, Any]] | None = None
+    value_fn: Callable[[JDownloaderData], str | int | float | None] | None = None
+    extra_attr_fn: Callable[[JDownloaderData], dict[str, Any]] | None = None
 
 
 SENSOR_DESCRIPTIONS: list[JDownloaderSensorEntityDescription] = [
@@ -44,7 +42,6 @@ SENSOR_DESCRIPTIONS: list[JDownloaderSensorEntityDescription] = [
         key=SENSOR_STATUS,
         name="Status",
         icon="mdi:download-box",
-        device_class=None,
         value_fn=lambda data: data.status.state if data.connected else "offline",
         extra_attr_fn=lambda data: {
             "running": data.status.running,
@@ -144,13 +141,13 @@ SENSOR_DESCRIPTIONS: list[JDownloaderSensorEntityDescription] = [
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry,
-    async_add_entities: AddEntitiesHook,
+    entry: ConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up JDownloader sensors."""
     coordinator: JDownloaderCoordinator = hass.data[DOMAIN]["config_entries"][entry.entry_id]["coordinator"]
+    name = entry.title or DEFAULT_NAME
 
-    name = coordinator.name
     async_add_entities(
         JDownloaderSensor(coordinator, description, name, entry.entry_id)
         for description in SENSOR_DESCRIPTIONS
@@ -188,7 +185,7 @@ class JDownloaderSensor(SensorEntity):
         if self.entity_description.value_fn is None:
             return None
         try:
-            return self.entity_description.value_fn(self.coordinator.data)
+            return self.entity_description.value_fn(self.coordinator.data)  # type: ignore[union-arg]
         except Exception:  # pylint: disable=broad-except
             return None
 
@@ -198,7 +195,7 @@ class JDownloaderSensor(SensorEntity):
         if self.entity_description.extra_attr_fn is None:
             return None
         try:
-            return self.entity_description.extra_attr_fn(self.coordinator.data)
+            return self.entity_description.extra_attr_fn(self.coordinator.data)  # type: ignore[union-arg]
         except Exception:  # pylint: disable=broad-except
             return None
 
