@@ -11,6 +11,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from .const import (
     API_GET_SPEED,
     API_GET_STATUS,
+    API_GET_SAVE_TO,
     API_PING,
     API_QUERY_LINKS,
     API_QUERY_PACKAGES,
@@ -96,6 +97,7 @@ class JDownloaderData:
     packages: list[JDPackage] = field(default_factory=list)
     links: list[JDLink] = field(default_factory=list)
     folders: list[str] = field(default_factory=list)
+    folder_history: list[str] = field(default_factory=list)
     connected: bool = False
 
 
@@ -150,26 +152,47 @@ class JDownloaderCoordinator(DataUpdateCoordinator[JDownloaderData]):
         return f"{self.api_url}{endpoint}"
 
     async def _api_call(self, endpoint: str, post_data: dict | None = None) -> dict:
-        """Make an API call to JDownloader."""
+        """Make an API call to JDownloader.
+
+        The deprecated JDownloader API:
+        - POST with JSON body for complex queries (addLinks, queryLinks)
+        - GET with query params for simple calls (pause, start, stop)
+        """
+        import json as _json
+        from urllib.parse import urlencode
+
         session = self._get_session()
-        url = self._api_url(endpoint)
+        base_url = self._api_url(endpoint)
 
         try:
             timeout = aiohttp.ClientTimeout(total=10)
             if post_data is not None:
-                async with session.post(url, json=post_data, timeout=timeout) as resp:
+                # POST with JSON body
+                _LOGGER.debug("POST %s -> json=%s", base_url, _json.dumps(post_data)[:200])
+                async with session.post(
+                    base_url, json=post_data, timeout=timeout
+                ) as resp:
+                    _LOGGER.debug("POST %s -> %s", base_url, resp.status)
                     resp.raise_for_status()
-                    return await resp.json()
+                    result = await resp.json()
+                    if isinstance(result.get("data"), str):
+                        return _json.loads(result["data"])
+                    return result
             else:
-                async with session.get(url, timeout=timeout) as resp:
+                # GET request
+                async with session.get(base_url, timeout=timeout) as resp:
+                    _LOGGER.debug("GET %s -> %s", base_url, resp.status)
                     resp.raise_for_status()
-                    return await resp.json()
+                    result = await resp.json()
+                    if isinstance(result.get("data"), str):
+                        return _json.loads(result["data"])
+                    return result
         except asyncio.TimeoutError as err:
-            raise UpdateFailed(f"Timeout connecting to {url}") from err
+            raise UpdateFailed(f"Timeout connecting to {base_url}") from err
         except aiohttp.ClientError as err:
-            raise UpdateFailed(f"Error connecting to {url}: {err}") from err
+            raise UpdateFailed(f"Error connecting to {base_url}: {err}") from err
         except Exception as err:
-            raise UpdateFailed(f"Error calling {url}: {err}") from err
+            raise UpdateFailed(f"Error calling {base_url}: {err}") from err
 
     async def _async_update_data(self) -> JDownloaderData:
         """Fetch all data from JDownloader API."""
@@ -319,6 +342,16 @@ class JDownloaderCoordinator(DataUpdateCoordinator[JDownloaderData]):
                 )
                 for l in link_list
             ]
+        except UpdateFailed:
+            pass
+
+        # Folder history (last 30 most recent download folders from JD)
+        try:
+            result = await self._api_call(API_GET_SAVE_TO)
+            history = result.get("data", [])
+            if isinstance(history, list):
+                # Keep last 30 (most recent first)
+                data.folder_history = list(reversed(history))[-30:]
         except UpdateFailed:
             pass
 

@@ -12,7 +12,7 @@ export const INTEGRATION_DOMAIN = 'jdownloader';
 export const DEFAULT_ENTITY_PREFIX = 'sensor.jdownloader';
 
 /** Default refresh interval in seconds */
-export const DEFAULT_REFRESH_INTERVAL = 30;
+export const DEFAULT_REFRESH_INTERVAL = 5;
 
 /** Status colors matching HA theme vars */
 export const STATUS_COLORS = {

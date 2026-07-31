@@ -25,4 +25,6 @@ export interface JDownloaderCardConfig {
   autostart?: boolean;
   compact_mode?: boolean;
   refresh_interval?: number;
+  // Folder autocomplete
+  max_folder_suggestions?: number;
 }

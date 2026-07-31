@@ -44,6 +44,7 @@ export const translations: Record<string, TranslationMessages> = {
       refresh: 'Refresh',
       add_link: 'Add link',
       confirm_add: 'Add',
+      cancel: 'Cancel',
     },
     add_link: {
       title: 'Add Download Links',
@@ -85,6 +86,7 @@ export const translations: Record<string, TranslationMessages> = {
       autostart: 'Autostart Downloads',
       compact_mode: 'Compact Mode',
       refresh_interval: 'Refresh Interval (s)',
+      max_folder_suggestions: 'Max Folder Suggestions',
     },
   },
   fr: {
@@ -118,6 +120,7 @@ export const translations: Record<string, TranslationMessages> = {
       refresh: 'Actualiser',
       add_link: 'Ajouter un lien',
       confirm_add: 'Ajouter',
+      cancel: 'Annuler',
     },
     add_link: {
       title: 'Ajouter des liens de téléchargement',
@@ -159,6 +162,7 @@ export const translations: Record<string, TranslationMessages> = {
       autostart: 'Démarrage automatique',
       compact_mode: 'Mode compact',
       refresh_interval: 'Intervalle de rafraîchissement (s)',
+      max_folder_suggestions: 'Suggestions dossiers (max)',
     },
   },
 };

@@ -14,7 +14,10 @@ from homeassistant.components.sensor import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from homeassistant.helpers.update_coordinator import (
+    CoordinatorEntity,
+    DataUpdateCoordinator,
+)
 
 from .const import (
     DEFAULT_NAME,
@@ -52,6 +55,7 @@ SENSOR_DESCRIPTIONS: list[JDownloaderSensorEntityDescription] = [
             "total_bytes": data.status.total_bytes,
             "offline_count": data.status.offline_count,
             "paused_count": data.status.paused_count,
+            "folder_history": data.folder_history,
             "online_count": data.status.online_count,
             "finished_download_count": data.status.finished_download_count,
             "finished_download_size": data.status.finished_download_size,
@@ -63,8 +67,6 @@ SENSOR_DESCRIPTIONS: list[JDownloaderSensorEntityDescription] = [
         native_unit_of_measurement="B/s",
         icon="mdi:speedometer",
         state_class=SensorStateClass.MEASUREMENT,
-        suggested_unit_of_measurement="MB/s",
-        suggested_display_precision=1,
         value_fn=lambda data: data.status.download_speed if data.connected else 0,
         extra_attr_fn=lambda data: {
             "speed_bps": data.status.download_speed,
@@ -154,7 +156,7 @@ async def async_setup_entry(
     )
 
 
-class JDownloaderSensor(SensorEntity):
+class JDownloaderSensor(CoordinatorEntity[JDownloaderCoordinator], SensorEntity):
     """JDownloader sensor entity."""
 
     entity_description: JDownloaderSensorEntityDescription
@@ -167,11 +169,11 @@ class JDownloaderSensor(SensorEntity):
         entry_id: str,
     ) -> None:
         """Initialize the sensor."""
+        super().__init__(coordinator)
         self.coordinator = coordinator
         self.entity_description = description
         self._attr_name = f"{name} {description.name}"
         self._attr_unique_id = f"{entry_id}_{description.key}"
-        self._attr_should_poll = False
         self._attr_has_entity_name = True
 
     @property
@@ -208,7 +210,3 @@ class JDownloaderSensor(SensorEntity):
             "manufacturer": MANUFACTURER,
             "model": "JDownloader",
         }
-
-    async def async_update(self) -> None:
-        """Update the sensor."""
-        await self.coordinator.async_request_refresh()

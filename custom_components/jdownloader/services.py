@@ -69,26 +69,30 @@ def async_setup_services(hass: HomeAssistant) -> None:
     setattr(hass, _registered, True)
 
     async def _add_link(service_call: ServiceCall) -> None:
-        """Add links to JDownloader."""
+        """Add links to JDownloader.
+
+        Uses AddLinksQuery format per official docs:
+        links = String (single URL) or multiple URLs separated by newline
+        """
         links = service_call.data[DATA_LINKS]
         destination_folder = service_call.data.get(DATA_DESTINATION_FOLDER)
         package_name = service_call.data.get(DATA_PACKAGE_NAME)
         autostart = service_call.data.get(DATA_AUTOSTART, True)
+        priority = service_call.data.get(DATA_PRIORITY, "default")
 
         coordinator = _get_coordinator(hass)
 
-        link_data_list: list[dict[str, object]] = []
-        for link in links:
-            entry: dict[str, object] = {"url": link}
-            if destination_folder:
-                entry["destFolder"] = destination_folder
-            if package_name:
-                entry["packageName"] = package_name
-            link_data_list.append(entry)
-
-        post_data: dict[str, object] = {"links": link_data_list}
+        # AddLinksQuery: links is a String (can contain multiple URLs separated by \n)
+        links_str = "\n".join(links)
+        post_data: dict[str, object] = {"links": links_str}
+        if destination_folder is not None:
+            post_data["destinationFolder"] = destination_folder
+        if package_name is not None:
+            post_data["packageName"] = package_name
         if autostart:
             post_data["autostart"] = True
+        if priority and priority != "default":
+            post_data["priority"] = priority.upper()
 
         try:
             result = await coordinator._api_call(API_ADD_LINKS, post_data)
@@ -118,7 +122,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
         """Pause downloads."""
         coordinator = _get_coordinator(hass)
         try:
-            result = await coordinator._api_call(API_PAUSE)
+            result = await coordinator._api_call(API_PAUSE, {"value": True})
             _LOGGER.info("Paused downloads: %s", result)
         except Exception as err:  # pylint: disable=broad-except
             raise HomeAssistantError(f"Failed to pause downloads: {err}") from err

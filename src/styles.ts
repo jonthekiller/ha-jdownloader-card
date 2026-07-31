@@ -9,7 +9,7 @@ export const cardStyles = css`
     padding: 0;
     overflow: hidden;
     --jd-primary-color: var(--primary-color, #529cf6);
-    --jd-success-color: var(--state-active-color, #4caf50);
+    --jd-success-color: var(--success-color, #4caf50);
     --jd-warning-color: var(--accent-color, #ff9800);
     --jd-error-color: var(--error-color, #f44336);
     --jd-inactive-color: var(--state-inactive-color, #9e9e9e);
@@ -37,8 +37,15 @@ export const cardStyles = css`
     color: var(--jd-text-color);
   }
 
-  .header-title ha-icon {
+  .header-title ha-icon,
+  .header-icon {
     color: var(--jd-primary-color);
+    font-size: 1.3rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.3rem;
+    height: 1.3rem;
   }
 
   .header-actions {
@@ -63,6 +70,13 @@ export const cardStyles = css`
     align-items: center;
     justify-content: space-between;
     padding: 8px 16px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .toolbar-left {
+    display: flex;
+    align-items: center;
     gap: 12px;
     flex-wrap: wrap;
   }
@@ -134,14 +148,77 @@ export const cardStyles = css`
     gap: 4px;
   }
 
-  .stat-item ha-icon {
-    width: 16px;
-    height: 16px;
+  .stat-icon {
+    font-size: 0.85rem;
+    line-height: 1;
   }
 
   .controls {
     display: flex;
     gap: 4px;
+    align-items: center;
+  }
+
+  .control-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    transition: background 0.2s, opacity 0.2s;
+    color: inherit;
+    outline: none;
+    font-size: 16px;
+    font-family: system-ui, -apple-system, sans-serif;
+    line-height: 1;
+  }
+
+  .control-btn:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+
+  .control-btn:not(:disabled):hover {
+      background: color-mix(in srgb, var(--jd-text-color) 8%, transparent);
+  }
+
+  .control-btn--success {
+    color: var(--jd-success-color);
+  }
+
+  .control-btn--primary {
+    color: var(--jd-primary-color);
+  }
+
+  .control-btn--error {
+    color: var(--jd-error-color);
+  }
+
+  /* Action button (header refresh) */
+  .action-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    color: var(--jd-text-color);
+    transition: background 0.2s;
+    outline: none;
+    font-size: 22px;
+    font-family: system-ui, -apple-system, sans-serif;
+    line-height: 1;
+  }
+
+  .action-btn:hover {
+    background: color-mix(in srgb, var(--jd-text-color) 8%, transparent);
   }
 
   /* Add link section */
@@ -203,13 +280,87 @@ export const cardStyles = css`
     font-weight: 500;
   }
 
-  ha-textfield,
-  ha-textarea {
-    width: 100%;
+  /* Form labels */
+  .form-label {
+    font-size: 0.75rem;
+    color: var(--jd-secondary-text);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
   }
 
-  ha-combo-box {
+  /* Native form inputs — HA 2026.7 replaced MWC with Web Awesome:
+   * ha-textfield → ha-input, ha-combo-box → ha-select.
+   * Web Awesome components are not registered in Lovelace card context,
+   * so we use native elements styled with HA theme vars.
+   */
+  .form-input,
+  .form-textarea,
+  .form-select {
     width: 100%;
+    box-sizing: border-box;
+    padding: 8px 12px;
+    border: 1px solid color-mix(in srgb, var(--jd-text-color) 20%, transparent);
+    border-radius: var(--mdc-shape-small, 8px);
+    background: var(--jd-bg-color);
+    color: var(--jd-text-color);
+    font-size: 0.9rem;
+    font-family: var(--paper-font-body_-_font-family, var(--paper-font-common_-_body_-_font-family, inherit));
+    line-height: 1.4;
+    outline: none;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .form-input:focus,
+  .form-textarea:focus,
+  .form-select:focus {
+    border-color: var(--jd-primary-color);
+    box-shadow: 0 0 0 1px var(--jd-primary-color);
+  }
+
+  .form-textarea {
+    resize: vertical;
+    min-height: 40px;
+  }
+
+  .form-select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
+  }
+
+  /* Form buttons */
+  .form-btn {
+    min-width: 80px;
+    padding: 8px 20px;
+    border: none;
+    border-radius: var(--mdc-shape-small, 8px);
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.2s, opacity 0.2s;
+  }
+
+  .form-btn--plain {
+    background: transparent;
+    color: var(--jd-primary-color);
+  }
+
+  .form-btn--plain:hover {
+    background: color-mix(in srgb, var(--jd-primary-color) 8%, transparent);
+  }
+
+  .form-btn--raised {
+    background: var(--jd-primary-color);
+    color: white;
+  }
+
+  .form-btn--raised:hover {
+    opacity: 0.85;
   }
 
   .form-actions {
@@ -217,10 +368,6 @@ export const cardStyles = css`
     justify-content: flex-end;
     gap: 8px;
     margin-top: 4px;
-  }
-
-  .form-actions mwc-button {
-    min-width: 80px;
   }
 
   /* Toggle (ha-checkbox style) */
@@ -291,6 +438,18 @@ export const cardStyles = css`
     font-size: 0.75rem;
     color: var(--jd-secondary-text);
     margin-top: 2px;
+  }
+
+  .package-meta span {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .package-meta ha-icon {
+    width: 12px !important;
+    height: 12px !important;
+    flex-shrink: 0;
   }
 
   .package-status-icon {
@@ -390,10 +549,36 @@ export const cardStyles = css`
     flex-shrink: 0;
     transition: transform 0.2s;
     color: var(--jd-secondary-text);
+    font-size: 1rem;
+    font-weight: bold;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.2rem;
   }
 
   .chevron.expanded {
     transform: rotate(90deg);
+  }
+
+  /* Meta icons (folder, speedometer in package meta) */
+  .meta-icon {
+    font-size: 0.85rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* Link status icon */
+  .link-status-icon {
+    font-size: 0.8rem;
+    font-weight: bold;
+    flex-shrink: 0;
+    width: 1rem;
+    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
   /* Folder autocomplete popup */
@@ -486,7 +671,7 @@ export const cardStyles = css`
   .summary-bar {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 12px;
     padding: 8px 16px;
     font-size: 0.8rem;
     color: var(--jd-secondary-text);
@@ -498,7 +683,37 @@ export const cardStyles = css`
     gap: 4px;
   }
 
-  /* Responsive */
+  .summary-icon {
+    font-size: 0.9rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .summary-progress {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .summary-percent {
+    font-weight: 600;
+    color: var(--jd-text-color);
+  }
+
+  .summary-toggle {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    font-size: 0.75rem;
+    color: var(--jd-secondary-text);
+    transition: color 0.2s;
+  }
+
+  .summary-toggle:hover {
+    color: var(--jd-primary-color);
+  }
   @media (max-width: 400px) {
     .toolbar {
       flex-direction: column;

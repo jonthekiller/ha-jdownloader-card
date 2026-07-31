@@ -5,7 +5,7 @@ MANUFACTURER = "JDownloader"
 
 DEFAULT_API_URL = "http://192.168.1.181:3128"
 DEFAULT_NAME = "JDownloader"
-DEFAULT_REFRESH_INTERVAL = 30  # seconds
+DEFAULT_REFRESH_INTERVAL = 5  # seconds
 
 CONF_API_URL = "api_url"
 CONF_REFRESH_INTERVAL = "refresh_interval"
@@ -40,11 +40,12 @@ API_GET_CURRENT_STATE = "/downloadcontroller/getCurrentState"
 API_QUERY_LINKS = "/downloadsV2/queryLinks"
 API_QUERY_PACKAGES = "/downloadsV2/queryPackages"
 API_ADD_LINKS = "/linkgrabberv2/addLinks"
-API_START = "/downloadcontroller/resume"
+API_START = "/downloadcontroller/start"
 API_PAUSE = "/downloadcontroller/pause"
 API_STOP = "/downloadcontroller/stop"
+API_RESUME = "/downloadcontroller/start"
 API_SET_DOWNLOAD_LIMIT = "/downloadcontroller/setDownloadLimit"
-API_GET_RULES = "/linkgrabberv2/getsavetodirectorysettings"
+API_GET_SAVE_TO = "/linkcollector/getDownloadFolderHistorySelectionBase"
 
 # States
 STATE_IDLE = "IDLE"

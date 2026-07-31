@@ -5,12 +5,14 @@
  */
 import { css, html, LitElement, PropertyValues, TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { CARD_NAME, CARD_VERSION, DEFAULT_ENTITY_PREFIX, DEFAULT_REFRESH_INTERVAL, INTEGRATION_DOMAIN, PRIORITY_OPTIONS, STATUS_ICONS } from './const';
+import { CARD_NAME, CARD_VERSION, DEFAULT_ENTITY_PREFIX, DEFAULT_REFRESH_INTERVAL, INTEGRATION_DOMAIN, PRIORITY_OPTIONS } from './const';
 import { cardStyles } from './styles';
 import { JDownloaderCardConfig } from './card-config';
 import { JDPackage, Priority } from './types';
 import { formatBytes, formatEta, formatPercent, formatSpeed, getDownloadStatus, getRecentFolders, saveRecentFolder } from './helpers';
 import { localize, translations, getLocale } from './translations';
+// Ensure editor custom element is registered and bundled
+import './jdownloader-card-editor';
 
 // ─── HA Types (inline to avoid external deps) ──────────────────────────────
 
@@ -102,11 +104,13 @@ export class JDownloaderCard extends LitElement {
 
   connectedCallback(): void {
     super.connectedCallback();
-    const interval = (this.config.refresh_interval ?? DEFAULT_REFRESH_INTERVAL) * 1000;
-    if (interval > 0) {
-      this._refreshIntervalId = window.setInterval(() => {
-        this.requestUpdate();
-      }, interval);
+    if (this.config) {
+      const interval = (this.config.refresh_interval ?? DEFAULT_REFRESH_INTERVAL) * 1000;
+      if (interval > 0 && !this._refreshIntervalId) {
+        this._refreshIntervalId = window.setInterval(() => {
+          this.requestUpdate();
+        }, interval);
+      }
     }
   }
 
@@ -139,6 +143,7 @@ export class JDownloaderCard extends LitElement {
       default_download_path: undefined,
       autostart: true,
       compact_mode: false,
+      max_folder_suggestions: 15,
       ...config,
     };
 
@@ -162,19 +167,35 @@ export class JDownloaderCard extends LitElement {
 
   // ─── Entity ID Helpers ──────────────────────────────────────────────────
 
+  private _getState(id: string): StateObj | undefined {
+    return this.hass?.states[id];
+  }
+
   /**
-   * Auto-detect entity by scanning HA states for sensors with the right attributes.
-   * Falls back to ENTITY_PREFIX_<key> if entity_<key> is not configures.
+   * Auto-detect entity by scanning HA states for jdownloader platform sensors.
+   * Falls back to entity_<key> in config if set explicitly.
    */
   private _resolveEntity(key: string): string {
+    // Explicit config takes priority
     if (this.config[`entity_${key}` as keyof JDownloaderCardConfig] as string) {
       return this.config[`entity_${key}` as keyof JDownloaderCardConfig] as string;
     }
-    return `${DEFAULT_ENTITY_PREFIX}_${key}`;
-  }
 
-  private _getState(id: string): StateObj | undefined {
-    return this.hass?.states[id];
+    // Auto-detect: scan hass.states by friendly_name
+    if (this.hass) {
+      const suffix = ` ${key.charAt(0).toUpperCase()}${key.slice(1)}`;
+      for (const entityId of Object.keys(this.hass.states)) {
+        if (!entityId.startsWith('sensor.')) continue;
+        const attrs = this.hass.states[entityId].attributes as Record<string, unknown>;
+        const name = (attrs?.friendly_name ?? '') as string;
+        if (name.toLowerCase().includes(key.toLowerCase()) && name.toLowerCase().includes('jdownloader')) {
+          return entityId;
+        }
+      }
+    }
+
+    // Last resort: pattern-based
+    return `${DEFAULT_ENTITY_PREFIX}_${key}`;
   }
 
   // ─── Data Access (new integration) ──────────────────────────────────────
@@ -232,7 +253,12 @@ export class JDownloaderCard extends LitElement {
     const recent = getRecentFolders();
     const packages = this._getPackages();
     const folderPaths = [...new Set(packages.map((p) => p.saveTo).filter((p) => p))];
-    return [...new Set([...recent, ...folderPaths])];
+    // Get JD download folder history from status entity
+    const statusAttrs = this.hass?.states[this._resolveEntity('status')]?.attributes ?? {};
+    const history = Array.isArray(statusAttrs['folder_history']) ? statusAttrs['folder_history'] : [];
+    const all = [...new Set([...recent, ...folderPaths, ...history])];
+    const max = this.config.max_folder_suggestions ?? 15;
+    return all.slice(0, max);
   }
 
   private _getTotalStats() {
@@ -404,15 +430,16 @@ export class JDownloaderCard extends LitElement {
     return html`
       <div class="header">
         <div class="header-title">
-          <ha-icon icon="mdi:download-box"></ha-icon>
+          <span class="header-icon">📦</span>
           <span>${this.config.title || localize(lang, 'card', 'title')}</span>
         </div>
         <div class="header-actions">
-          <ha-icon-button
-            icon="mdi:refresh"
+          <button class="action-btn"
             @click=${() => this.requestUpdate()}
             title="${localize(lang, 'action', 'refresh')}"
-          ></ha-icon-button>
+            aria-label="${localize(lang, 'action', 'refresh')}">
+            ↻
+          </button>
         </div>
       </div>
     `;
@@ -425,29 +452,31 @@ export class JDownloaderCard extends LitElement {
 
     return html`
       <div class="toolbar">
-        <div class="status-badge ${isIdle ? 'idle' : status}">
-          <span class="status-dot ${isIdle ? 'idle' : status}"></span>
-          <span>${localize(lang, 'status', isIdle ? 'idle' : status.toLowerCase())}</span>
-        </div>
-
-        ${!this.config.hide_speed && stats.totalBytes > 0 && speed > 0 ? html`
-          <div class="stats">
-            <div class="stat-item" title="${localize(lang, 'card', 'speed')}">
-              <ha-icon icon="mdi:speedometer"></ha-icon>
-              <span>${formatSpeed(speed)}</span>
-            </div>
-            ${!this.config.hide_eta ? html`
-              <div class="stat-item" title="${localize(lang, 'card', 'eta')}">
-                <ha-icon icon="mdi:clock-outline"></ha-icon>
-                <span>
-                  ${stats.percent < 100 && speed > 0
-                    ? formatEta(Math.round((stats.totalBytes - stats.loadedBytes) / speed))
-                    : '—'}
-                </span>
-              </div>
-            ` : ''}
+        <div class="toolbar-left">
+          <div class="status-badge ${isIdle ? 'idle' : status}">
+            <span class="status-dot ${isIdle ? 'idle' : status}"></span>
+            <span>${localize(lang, 'status', isIdle ? 'idle' : status.toLowerCase())}</span>
           </div>
-        ` : ''}
+
+          ${!this.config.hide_speed && stats.totalBytes > 0 && speed > 0 ? html`
+            <div class="stats">
+              <div class="stat-item" title="${localize(lang, 'card', 'speed')}">
+                <span class="stat-icon">⚡</span>
+                <span>${formatSpeed(speed)}</span>
+              </div>
+              ${!this.config.hide_eta ? html`
+                <div class="stat-item" title="${localize(lang, 'card', 'eta')}">
+                  <span class="stat-icon">🕐</span>
+                  <span>
+                    ${stats.percent < 100 && speed > 0
+                      ? formatEta(Math.round((stats.totalBytes - stats.loadedBytes) / speed))
+                      : '—'}
+                  </span>
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+        </div>
 
         ${!this.config.hide_controls ? this._renderControls(lang, status) : ''}
       </div>
@@ -460,27 +489,27 @@ export class JDownloaderCard extends LitElement {
 
     return html`
       <div class="controls">
-        <ha-icon-button
-          icon="${STATUS_ICONS.running}"
+        <button class="control-btn control-btn--success"
           @click=${this._togglePlay}
-          title="${localize(lang, 'action', 'play')}"
           ?disabled=${isRunning}
-          style=${isRunning ? 'opacity: 0.4;' : 'color: var(--jd-success-color);'}
-        ></ha-icon-button>
-        <ha-icon-button
-          icon="${STATUS_ICONS.paused}"
+          title="${localize(lang, 'action', 'play')}"
+          aria-label="${localize(lang, 'action', 'play')}">
+          ▶
+        </button>
+        <button class="control-btn control-btn--primary"
           @click=${this._togglePause}
-          title="${localize(lang, 'action', 'pause')}"
           ?disabled=${!isRunning}
-          style=${isRunning ? 'color: var(--jd-primary-color);' : 'opacity: 0.4;'}
-        ></ha-icon-button>
-        <ha-icon-button
-          icon="${STATUS_ICONS.stopped}"
+          title="${localize(lang, 'action', 'pause')}"
+          aria-label="${localize(lang, 'action', 'pause')}">
+          ❚❚
+        </button>
+        <button class="control-btn control-btn--error"
           @click=${this._toggleStop}
-          title="${localize(lang, 'action', 'stop')}"
           ?disabled=${isIdle}
-          style=${!isIdle ? 'color: var(--jd-error-color);' : 'opacity: 0.4;'}
-        ></ha-icon-button>
+          title="${localize(lang, 'action', 'stop')}"
+          aria-label="${localize(lang, 'action', 'stop')}">
+          ■
+        </button>
       </div>
     `;
   }
@@ -490,8 +519,7 @@ export class JDownloaderCard extends LitElement {
       return html`
         <div class="add-link-section">
           <button class="add-link-toggle" @click=${() => { this.showAddLinkForm = true; this._onFolderFocus(); }}>
-            <ha-icon icon="mdi:link-plus" style="width:16px;height:16px;"></ha-icon>
-            ${localize(lang, 'action', 'add_link')}
+            🔗 ${localize(lang, 'action', 'add_link')}
           </button>
         </div>
       `;
@@ -502,25 +530,28 @@ export class JDownloaderCard extends LitElement {
         <div class="add-link-form">
           <!-- Links textarea -->
           <div class="form-group">
-            <label>${localize(lang, 'add_link', 'links_label')}</label>
-            <ha-textarea
+            <label class="form-label">${localize(lang, 'add_link', 'links_label')}</label>
+            <textarea
+              class="form-textarea"
               rows="2"
               .value="${this._linkInput}"
               placeholder="${localize(lang, 'add_link', 'links_placeholder')}"
               @input=${(ev: Event) => { this._linkInput = (ev.target as HTMLTextAreaElement).value; }}
-            ></ha-textarea>
+            ></textarea>
           </div>
 
           <!-- Destination folder with autocomplete -->
           <div class="form-group folder-input-wrapper">
-            <label>${localize(lang, 'add_link', 'folder_label')}</label>
-            <ha-textfield
+            <label class="form-label">${localize(lang, 'add_link', 'folder_label')}</label>
+            <input
+              class="form-input"
+              type="text"
               .value="${this._destinationFolder}"
               placeholder="${localize(lang, 'add_link', 'folder_placeholder')}"
               @input=${this._onFolderInput}
               @focus=${this._onFolderFocus}
               @blur=${this._onFolderBlur}
-            ></ha-textfield>
+            />
             ${this._showFolderList && this.folderSuggestions.length > 0 ? html`
               <div class="folder-list">
                 ${this.folderSuggestions.map((folder) => html`
@@ -535,21 +566,27 @@ export class JDownloaderCard extends LitElement {
           <!-- Package name + priority -->
           <div class="form-row">
             <div class="form-group">
-              <label>${localize(lang, 'add_link', 'package_label')}</label>
-              <ha-textfield
+              <label class="form-label">${localize(lang, 'add_link', 'package_label')}</label>
+              <input
+                class="form-input"
+                type="text"
                 .value="${this._packageName}"
                 placeholder="${localize(lang, 'add_link', 'package_placeholder')}"
                 @input=${(ev: Event) => { this._packageName = (ev.target as HTMLInputElement).value; }}
-              ></ha-textfield>
+              />
             </div>
             <div class="form-group" style="max-width: 140px;">
-              <label>${localize(lang, 'add_link', 'priority')}</label>
-              <ha-combo-box
-                fixedMenuPosition
-                .items=${PRIORITY_OPTIONS}
+              <label class="form-label">${localize(lang, 'add_link', 'priority')}</label>
+              <select
+                class="form-select"
                 .value="${this._priority}"
-                @value-changed=${(ev: CustomEvent) => { this._priority = ev.detail.value as Priority; }}
-              ></ha-combo-box>
+                @change=${(ev: Event) => { this._priority = (ev.target as HTMLSelectElement).value as Priority; }}
+              >
+                <option value="default">Default</option>
+                <option value="high">High</option>
+                <option value="normal">Normal</option>
+                <option value="low">Low</option>
+              </select>
             </div>
           </div>
 
@@ -566,12 +603,12 @@ export class JDownloaderCard extends LitElement {
 
           <!-- Actions -->
           <div class="form-actions">
-            <mwc-button @click=${() => { this.showAddLinkForm = false; }}>
-              Cancel
-            </mwc-button>
-            <mwc-button raised @click=${this._addLinks}>
+            <button class="form-btn form-btn--plain" @click=${() => { this.showAddLinkForm = false; }}>
+              ${localize(lang, 'action', 'cancel')}
+            </button>
+            <button class="form-btn form-btn--raised" @click=${this._addLinks}>
               ${localize(lang, 'action', 'confirm_add')}
-            </mwc-button>
+            </button>
           </div>
         </div>
       </div>
@@ -584,23 +621,17 @@ export class JDownloaderCard extends LitElement {
 
     return html`
       <div class="summary-bar">
-        <div class="summary-item">
-          <ha-icon icon="mdi:package-variant" style="width:14px;height:14px;"></ha-icon>
+        <span class="summary-item">
+          <span class="summary-icon">ℹ</span>
           <span>${stats.activeCount} ${localize(lang, 'downloads', 'downloading')}</span>
-        </div>
-        <div class="summary-item">
+        </span>
+        <div class="summary-progress">
           <span>${formatBytes(stats.loadedBytes)} ${localize(lang, 'card', 'of')} ${formatBytes(stats.totalBytes)}</span>
+          <span class="summary-percent">${formatPercent(stats.percent)}</span>
         </div>
-        <div class="summary-item">
-          <span>${formatPercent(stats.percent)}</span>
-        </div>
-        <div class="summary-item" style="margin-left:auto;">
-          <ha-icon icon="mdi:eye${this.showFinished ? '' : '-off'}" style="width:14px;height:14px;cursor:pointer;"
-            @click=${() => { this.showFinished = !this.showFinished; }}
-          ></ha-icon>
-          <span style="cursor:pointer;font-size:0.75rem;"
-            @click=${() => { this.showFinished = !this.showFinished; }}
-          >${this.showFinished
+        <div class="summary-toggle" @click=${() => { this.showFinished = !this.showFinished; }}>
+          <span class="summary-icon">${this.showFinished ? '👁' : '🚫'}</span>
+          <span>${this.showFinished
             ? localize(lang, 'card', 'hide_finished')
             : localize(lang, 'card', 'show_finished')}</span>
         </div>
@@ -623,7 +654,7 @@ export class JDownloaderCard extends LitElement {
     if (packages.length === 0) {
       return html`
         <div class="no-downloads">
-          <ha-icon icon="mdi:download-off" style="width:32px;height:32px;opacity:0.4;"></ha-icon>
+          <div style="font-size:2rem;opacity:0.3">📥</div>
           <div>${localize(lang, 'card', 'no_downloads')}</div>
           <div class="no-downloads-detail">${localize(lang, 'card', 'no_downloads_detail')}</div>
         </div>
@@ -650,20 +681,18 @@ export class JDownloaderCard extends LitElement {
     return html`
       <div class="package-item">
         <div class="package-header" @click=${() => this._togglePackage(pkg.uuid)}>
-          <ha-icon class="chevron ${isExpanded ? 'expanded' : ''}" icon="mdi:chevron-right"></ha-icon>
+          <span class="chevron ${isExpanded ? 'expanded' : ''}">❯</span>
           <div class="package-info">
             <div class="package-name" title="${pkg.name}">${pkg.name}</div>
             <div class="package-meta">
-              ${pkg.saveTo ? html`<span title="${pkg.saveTo}"><ha-icon icon="mdi:folder" style="width:12px;height:12px;"></ha-icon> ${pkg.saveTo.split('/').pop()}</span>` : ''}
+              ${pkg.saveTo ? html`<span title="${pkg.saveTo}"><span class="meta-icon">📁</span> ${pkg.saveTo.split('/').pop()}</span>` : ''}
               <span>${pkg.childCount || 0} ${localize(lang, 'card', 'files')}</span>
-              ${pkg.speed > 0 ? html`<span><ha-icon icon="mdi:speedometer" style="width:12px;height:12px;"></ha-icon> ${formatSpeed(pkg.speed)}</span>` : ''}
+              ${pkg.speed > 0 ? html`<span><span class="meta-icon">⚡</span> ${formatSpeed(pkg.speed)}</span>` : ''}
             </div>
           </div>
-          <ha-icon
-            class="package-status-icon"
-            icon="${dlStatus === 'downloading' ? 'mdi:download' : dlStatus === 'finished' ? 'mdi:check-circle' : 'mdi:pause'}"
-            style="color: ${dlStatus === 'downloading' ? 'var(--jd-primary-color)' : dlStatus === 'finished' ? 'var(--jd-success-color)' : 'var(--jd-inactive-color)'}"
-          ></ha-icon>
+          <span class="package-status-icon" style="color: ${dlStatus === 'downloading' ? 'var(--jd-primary-color)' : dlStatus === 'finished' ? 'var(--jd-success-color)' : 'var(--jd-inactive-color)'}">
+            ${dlStatus === 'finished' ? '✅' : dlStatus === 'downloading' ? '⬇' : '⏸'}
+          </span>
           <span class="package-percent" style="color: ${dlStatus === 'finished' ? 'var(--jd-success-color)' : 'inherit'}">${formatPercent(percent)}</span>
         </div>
         <div class="progress-bar">
@@ -676,8 +705,9 @@ export class JDownloaderCard extends LitElement {
               const linkPercent = link.bytesTotal > 0 ? ((link.bytesLoaded / link.bytesTotal) * 100) : 0;
               return html`
                 <div class="link-item">
-                  <ha-icon icon="${linkStatus === 'downloading' ? 'mdi:download' : linkStatus === 'finished' ? 'mdi:check' : 'mdi:pause'}"
-                    style="width:14px;height:14px;color:${linkStatus === 'downloading' ? 'var(--jd-primary-color)' : linkStatus === 'finished' ? 'var(--jd-success-color)' : 'var(--jd-inactive-color)'}"></ha-icon>
+                  <span class="link-status-icon" style="color:${linkStatus === 'downloading' ? 'var(--jd-primary-color)' : linkStatus === 'finished' ? 'var(--jd-success-color)' : 'var(--jd-inactive-color)'}">
+                    ${linkStatus === 'finished' ? '✓' : linkStatus === 'downloading' ? '↓' : '❚'}
+                  </span>
                   <span class="link-name" title="${link.name}">${link.name}</span>
                   <div class="link-progress">
                     <div class="link-progress-fill" style="width:${linkPercent}%;background:${linkStatus === 'finished' ? 'var(--jd-success-color)' : linkStatus === 'stopped' ? 'var(--jd-inactive-color)' : 'var(--jd-primary-color)'}"></div>

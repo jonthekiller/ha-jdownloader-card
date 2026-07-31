@@ -5,3 +5,4 @@ node_modules/
 # dist is gitignored but force-added for HACS
 dist/
 !dist/*.js
+test_*.py
