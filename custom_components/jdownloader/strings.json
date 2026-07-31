@@ -1,0 +1,61 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "JDownloader Local API Setup",
+        "description": "Connect to your JDownloader instance via the deprecated local API (port 3128).",
+        "data": {
+          "name": "Name",
+          "api_url": "API URL",
+          "refresh_interval": "Refresh Interval (seconds)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to JDownloader. Ensure the deprecated API is enabled on port 3128.",
+      "invalid_auth": "Invalid authentication.",
+      "unknown": "An unexpected error occurred."
+    },
+    "abort": {
+      "already_configured": "This JDownloader instance is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "JDownloader Options",
+        "description": "Update JDownloader connection settings.",
+        "data": {
+          "api_url": "API URL",
+          "refresh_interval": "Refresh Interval (seconds)"
+        }
+      }
+    }
+  },
+  "services": {
+    "add_link": {
+      "name": "Add Link",
+      "description": "Add download links to JDownloader"
+    },
+    "start": {
+      "name": "Start",
+      "description": "Start all downloads"
+    },
+    "stop": {
+      "name": "Stop",
+      "description": "Stop all downloads"
+    },
+    "pause": {
+      "name": "Pause",
+      "description": "Pause downloads"
+    },
+    "resume": {
+      "name": "Resume",
+      "description": "Resume paused downloads"
+    },
+    "speed_limit": {
+      "name": "Speed Limit",
+      "description": "Set download speed limit"
+    }
+  }
+}

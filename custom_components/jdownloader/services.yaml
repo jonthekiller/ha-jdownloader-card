@@ -1,0 +1,81 @@
+add_link:
+  name: Add Link
+  description: Add download links to JDownloader
+  fields:
+    links:
+      name: Links
+      description: List of URLs to download (one per line in YAML)
+      example:
+        - "https://example.com/file.zip"
+      selector:
+        text:
+    destination_folder:
+      name: Destination Folder
+      description: Folder to save downloads to (optional)
+      example: "/downloads/my-folder"
+      selector:
+        text:
+    package_name:
+      name: Package Name
+      description: Name for the download package (optional)
+      example: "My Download"
+      selector:
+        text:
+    autostart:
+      name: Autostart
+      description: Start downloading immediately
+      default: true
+      selector:
+        boolean:
+    priority:
+      name: Priority
+      description: Download priority
+      default: default
+      selector:
+        select:
+          options:
+            - value: highest
+              label: Highest
+            - value: higher
+              label: Higher
+            - value: high
+              label: High
+            - value: default
+              label: Default
+            - value: low
+              label: Low
+            - value: lower
+              label: Lower
+            - value: lowest
+              label: Lowest
+
+start:
+  name: Start
+  description: Start all downloads
+
+stop:
+  name: Stop
+  description: Stop all downloads
+
+pause:
+  name: Pause
+  description: Pause downloads
+
+resume:
+  name: Resume
+  description: Resume paused downloads
+
+speed_limit:
+  name: Speed Limit
+  description: Set download speed limit
+  fields:
+    speed_limit_kb:
+      name: Speed Limit (KB/s)
+      description: Maximum download speed in KB/s (0 = unlimited)
+      default: 0
+      example: 1024
+      selector:
+        number:
+          min: 0
+          max: 1048576
+          unit_of_measurement: KB/s

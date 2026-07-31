@@ -1,0 +1,12 @@
+{
+  "domain": "jdownloader",
+  "name": "JDownloader Local API",
+  "version": "1.0.0",
+  "documentation": "https://github.com/jonthekiller/ha-jdownloader-card",
+  "issue_tracker": "https://github.com/jonthekiller/ha-jdownloader-card/issues",
+  "dependencies": [],
+  "codeowners": ["@jonthekiller"],
+  "requirements": [],
+  "config_flow": true,
+  "iot_class": "local_polling"
+}

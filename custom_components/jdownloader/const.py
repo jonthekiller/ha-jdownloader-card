@@ -1,0 +1,52 @@
+"""Constants for JDownloader Local API integration."""
+
+DOMAIN = "jdownloader"
+MANUFACTURER = "JDownloader"
+
+DEFAULT_API_URL = "http://192.168.1.181:3128"
+DEFAULT_NAME = "JDownloader"
+DEFAULT_REFRESH_INTERVAL = 30  # seconds
+
+CONF_API_URL = "api_url"
+CONF_REFRESH_INTERVAL = "refresh_interval"
+
+# Sensor unique IDs
+SENSOR_STATUS = "status"
+SENSOR_SPEED = "speed"
+SENSOR_DOWNLOADS = "downloads"
+SENSOR_PACKAGES = "packages"
+
+# Service names
+SERVICE_ADD_LINK = "add_link"
+SERVICE_START = "start"
+SERVICE_STOP = "stop"
+SERVICE_PAUSE = "pause"
+SERVICE_RESUME = "resume"
+SERVICE_SPEED_LIMIT = "speed_limit"
+
+# Service data keys
+DATA_LINKS = "links"
+DATA_DESTINATION_FOLDER = "destination_folder"
+DATA_PACKAGE_NAME = "package_name"
+DATA_AUTOSTART = "autostart"
+DATA_PRIORITY = "priority"
+DATA_SPEED_LIMIT_KB = "speed_limit_kb"
+
+# API endpoints
+API_PING = "/device/ping"
+API_GET_STATUS = "/toolbar/getStatus"
+API_GET_SPEED = "/downloadcontroller/getSpeedInBps"
+API_GET_CURRENT_STATE = "/downloadcontroller/getCurrentState"
+API_QUERY_LINKS = "/downloadsV2/queryLinks"
+API_QUERY_PACKAGES = "/downloadsV2/queryPackages"
+API_ADD_LINKS = "/linkgrabberv2/addLinks"
+API_START = "/downloadcontroller/resume"
+API_PAUSE = "/downloadcontroller/pause"
+API_STOP = "/downloadcontroller/stop"
+API_SET_DOWNLOAD_LIMIT = "/downloadcontroller/setDownloadLimit"
+API_GET_RULES = "/linkgrabberv2/getsavetodirectorysettings"
+
+# States
+STATE_IDLE = "IDLE"
+STATE_ONLINE = "ONLINE"
+STATE_EXTRACTION = "EXTRACTION"

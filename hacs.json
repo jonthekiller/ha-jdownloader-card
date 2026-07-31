@@ -1,0 +1,6 @@
+{
+  "name": "JDownloader Card",
+  "render_readme": true,
+  "filename": "jdownloader-card.js",
+  "homeassistant": "2024.1.0"
+}
