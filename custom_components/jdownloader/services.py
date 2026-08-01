@@ -202,7 +202,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             result = await coordinator._api_call(url)  # type: ignore[arg-type]
             _LOGGER.info("Cleaned %d packages: %s", len(finished_uuids), result)
         except Exception as err:  # pylint: disable=broad-except
-            _LOGGER.error("Cleanup failed: %s, %
+            _LOGGER.error("Cleanup failed: %s", err)
 
     hass.services.async_register(
         DOMAIN, SERVICE_ADD_LINK, _add_link, schema=ADD_LINK_SCHEMA
