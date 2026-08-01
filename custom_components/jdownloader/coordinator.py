@@ -13,6 +13,7 @@ from .const import (
     API_GET_STATUS,
     API_GET_SAVE_TO,
     API_PING,
+    API_QUERY_LINKGRABBER_PACKAGES,
     API_QUERY_LINKS,
     API_QUERY_PACKAGES,
     CONF_API_URL,
@@ -91,15 +92,29 @@ class JDPackage:
 
 
 @dataclass
+class JDLinkgrabberPackage:
+    """A Linkgrabber package (queued, not yet downloading)."""
+    uuid: int = 0
+    name: str = ""
+    bytes_total: int = 0
+    enabled: bool = True
+    finished: bool = False
+    priority: str = "0"
+    hosts: list[str] = field(default_factory=list)
+    save_to: str = ""
+    comment: str = ""
+    child_count: int = 0
+
+@dataclass
 class JDownloaderData:
     """All data from JDownloader."""
     status: JDStatus = field(default_factory=JDStatus)
     packages: list[JDPackage] = field(default_factory=list)
     links: list[JDLink] = field(default_factory=list)
+    linkgrabber_packages: list[JDLinkgrabberPackage] = field(default_factory=list)
     folders: list[str] = field(default_factory=list)
     folder_history: list[str] = field(default_factory=list)
     connected: bool = False
-
 
 class JDownloaderCoordinator(DataUpdateCoordinator[JDownloaderData]):
     """Class to manage fetching JDownloader data."""
@@ -343,6 +358,44 @@ class JDownloaderCoordinator(DataUpdateCoordinator[JDownloaderData]):
                     eta=l.get("eta", 0),
                 )
                 for l in link_list
+            ]
+        except UpdateFailed:
+            pass
+
+        # Linkgrabber packages (queued, not yet in download list)
+        try:
+            post_data = {
+                "params": [
+                    {
+                        "bytesTotal": True,
+                        "childCount": True,
+                        "enabled": True,
+                        "finished": True,
+                        "hosts": True,
+                        "name": True,
+                        "priority": True,
+                        "saveTo": True,
+                        "uuid": True,
+                    }
+                ],
+                "revision": -1,
+            }
+            result = await self._api_call(API_QUERY_LINKGRABBER_PACKAGES, post_data)
+            lg_list = result.get("data", [])
+            data.linkgrabber_packages = [
+                JDLinkgrabberPackage(
+                    uuid=p.get("uuid", 0),
+                    name=p.get("name", ""),
+                    bytes_total=p.get("bytesTotal", 0),
+                    enabled=p.get("enabled", True),
+                    finished=p.get("finished", False),
+                    priority=p.get("priority", "0"),
+                    hosts=p.get("hosts", []),
+                    save_to=p.get("saveTo", ""),
+                    comment=p.get("comment", ""),
+                    child_count=p.get("childCount", 0),
+                )
+                for p in lg_list
             ]
         except UpdateFailed:
             pass

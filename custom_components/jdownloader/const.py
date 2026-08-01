@@ -15,6 +15,7 @@ SENSOR_STATUS = "status"
 SENSOR_SPEED = "speed"
 SENSOR_DOWNLOADS = "downloads"
 SENSOR_PACKAGES = "packages"
+SENSOR_LINKGRABBER = "linkgrabber"
 
 # Service names
 SERVICE_ADD_LINK = "add_link"

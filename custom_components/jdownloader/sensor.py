@@ -24,6 +24,7 @@ from .const import (
     DOMAIN,
     MANUFACTURER,
     SENSOR_DOWNLOADS,
+    SENSOR_LINKGRABBER,
     SENSOR_PACKAGES,
     SENSOR_SPEED,
     SENSOR_STATUS,
@@ -136,6 +137,39 @@ SENSOR_DESCRIPTIONS: list[JDownloaderSensorEntityDescription] = [
             "total_links": len(data.links),
             "active_links": len([l for l in data.links if l.status == "running"]),
             "finished_links": len([l for l in data.links if l.finished]),
+        },
+    ),
+    JDownloaderSensorEntityDescription(
+        key=SENSOR_LINKGRABBER,
+        name="Linkgrabber",
+        icon="mdi:inbox-arrow-down",
+        value_fn=lambda data: len(data.linkgrabber_packages),
+        extra_attr_fn=lambda data: {
+            "packages": [
+                {
+                    "uuid": pkg.uuid,
+                    "name": pkg.name,
+                    "bytesTotal": pkg.bytes_total,
+                    "speed": 0,
+                    "status": "waiting",
+                    "enabled": pkg.enabled,
+                    "finished": False,
+                    "running": False,
+                    "priority": pkg.priority,
+                    "hosts": pkg.hosts,
+                    "saveTo": pkg.save_to,
+                    "comment": pkg.comment,
+                    "childCount": pkg.child_count,
+                    "activeTask": "",
+                    "eta": 0,
+                    "percent": 0,
+                    "bytesLoaded": 0,
+                    "source": "linkgrabber",
+                }
+                for pkg in data.linkgrabber_packages
+            ],
+            "total_packages": len(data.linkgrabber_packages),
+            "total_bytes": sum(p.bytes_total for p in data.linkgrabber_packages),
         },
     ),
 ]
