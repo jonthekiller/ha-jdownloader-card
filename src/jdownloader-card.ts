@@ -261,6 +261,12 @@ export class JDownloaderCard extends LitElement {
     }));
   }
 
+  private _getLinkgrabberLinks(): any[] {
+    const state = this._getLinkgrabberEntity();
+    if (!state) return [];
+    return (state.attributes.links as any[]) || [];
+  }
+
   private _getLinks() {
     const state = this._getDownloadsEntity();
     if (!state) return [];
@@ -721,6 +727,7 @@ export class JDownloaderCard extends LitElement {
     const packages = this._getPackages();
     const linkgrabberPackages = this._getLinkgrabberPackages();
     const allLinks = this._getLinks();
+    const allLgLinks = this._getLinkgrabberLinks();
 
     // Map links to packages
     const linksByPackage = new Map<number, any[]>();
@@ -728,6 +735,14 @@ export class JDownloaderCard extends LitElement {
       const pkgUuid = link.packageUUID;
       if (!linksByPackage.has(pkgUuid)) linksByPackage.set(pkgUuid, []);
       linksByPackage.get(pkgUuid)!.push(link);
+    }
+
+    // Map linkgrabber links to packages
+    const lgLinksByPackage = new Map<number, any[]>();
+    for (const link of allLgLinks) {
+      const pkgUuid = link.packageUUID;
+      if (!lgLinksByPackage.has(pkgUuid)) lgLinksByPackage.set(pkgUuid, []);
+      lgLinksByPackage.get(pkgUuid)!.push(link);
     }
 
     // Merge downloads and queue items
@@ -759,7 +774,12 @@ export class JDownloaderCard extends LitElement {
 
     return html`
       <div class="downloads">
-        ${sortedPackages.map((pkg) => this._renderPackage(lang, pkg, linksByPackage.get(pkg.uuid) ?? []))}
+        ${sortedPackages.map((pkg) => {
+          const links = pkg.source === 'linkgrabber'
+            ? lgLinksByPackage.get(pkg.uuid) ?? []
+            : linksByPackage.get(pkg.uuid) ?? [];
+          return this._renderPackage(lang, pkg, links);
+        })}
       </div>
     `;
   }
@@ -773,7 +793,8 @@ export class JDownloaderCard extends LitElement {
     if (isQueue) {
       return html`
         <div class="package-item queue-item">
-          <div class="package-header">
+          <div class="package-header" @click=${() => this._togglePackage(pkg.uuid)}>
+            <span class="chevron ${isExpanded ? 'expanded' : ''}">❯</span>
             <div class="package-info">
               <div class="package-name" title="${pkg.name}">${pkg.name}</div>
               <div class="package-meta">
@@ -784,6 +805,18 @@ export class JDownloaderCard extends LitElement {
             </div>
             <span class="queue-badge">${localize(lang, 'card', 'waiting')}</span>
           </div>
+          ${isExpanded && links.length > 0 ? html`
+            <div class="package-links">
+              ${links.map((link) => html`
+                <div class="link-item">
+                  <span class="link-status-icon" style="color:var(--jd-inactive-color)">⏳</span>
+                  <span class="link-name" title="${link.name}">${link.name}</span>
+                  <span class="link-host">${link.host ?? ''}</span>
+                  ${link.bytesTotal > 0 ? html`<span class="link-size">${formatBytes(link.bytesTotal)}</span>` : ''}
+                </div>
+              `)}
+            </div>
+          ` : ''}
           <div class="progress-bar">
             <div class="progress-fill queue" style="width: 0%"></div>
           </div>

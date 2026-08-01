@@ -566,6 +566,24 @@ export const cardStyles = css`
     text-align: right;
   }
 
+  .link-host {
+    font-size: 0.7rem;
+    color: var(--jd-secondary-text);
+    flex-shrink: 0;
+    min-width: 70px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .link-size {
+    font-size: 0.75rem;
+    color: var(--jd-secondary-text);
+    flex-shrink: 0;
+    min-width: 50px;
+    text-align: right;
+  }
+
   .link-progress {
     flex: 0 0 60px;
     height: 2px;

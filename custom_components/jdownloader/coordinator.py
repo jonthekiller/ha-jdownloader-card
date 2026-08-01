@@ -13,6 +13,7 @@ from .const import (
     API_GET_STATUS,
     API_GET_SAVE_TO,
     API_PING,
+    API_QUERY_LINKGRABBER_LINKS,
     API_QUERY_LINKGRABBER_PACKAGES,
     API_QUERY_LINKS,
     API_QUERY_PACKAGES,
@@ -105,6 +106,20 @@ class JDLinkgrabberPackage:
     comment: str = ""
     child_count: int = 0
 
+
+@dataclass
+class JDLinkgrabberLink:
+    """A single link in the Linkgrabber."""
+    uuid: int = 0
+    name: str = ""
+    url: str = ""
+    status: str = ""
+    bytes_total: int = 0
+    host: str = ""
+    package_uuid: int = 0
+    enabled: bool = True
+    finished: bool = False
+
 @dataclass
 class JDownloaderData:
     """All data from JDownloader."""
@@ -112,6 +127,7 @@ class JDownloaderData:
     packages: list[JDPackage] = field(default_factory=list)
     links: list[JDLink] = field(default_factory=list)
     linkgrabber_packages: list[JDLinkgrabberPackage] = field(default_factory=list)
+    linkgrabber_links: list[JDLinkgrabberLink] = field(default_factory=list)
     folders: list[str] = field(default_factory=list)
     folder_history: list[str] = field(default_factory=list)
     connected: bool = False
@@ -396,6 +412,43 @@ class JDownloaderCoordinator(DataUpdateCoordinator[JDownloaderData]):
                     child_count=p.get("childCount", 0),
                 )
                 for p in lg_list
+            ]
+        except UpdateFailed:
+            pass
+
+        # Linkgrabber links (individual entries within packages)
+        try:
+            post_data = {
+                "params": [
+                    {
+                        "bytesTotal": True,
+                        "enabled": True,
+                        "finished": True,
+                        "host": True,
+                        "name": True,
+                        "packageUUID": True,
+                        "status": True,
+                        "url": True,
+                        "uuid": True,
+                    }
+                ],
+                "revision": -1,
+            }
+            result = await self._api_call(API_QUERY_LINKGRABBER_LINKS, post_data)
+            lg_link_list = result.get("data", [])
+            data.linkgrabber_links = [
+                JDLinkgrabberLink(
+                    uuid=l.get("uuid", 0),
+                    name=l.get("name", ""),
+                    url=l.get("url", ""),
+                    status=l.get("status", ""),
+                    bytes_total=l.get("bytesTotal", 0),
+                    host=l.get("host", ""),
+                    package_uuid=l.get("packageUUID", 0),
+                    enabled=l.get("enabled", True),
+                    finished=l.get("finished", False),
+                )
+                for l in lg_link_list
             ]
         except UpdateFailed:
             pass

@@ -69,6 +69,7 @@ export class JDownloaderCardEditor extends HTMLElement {
         ['entity_speed', 'Speed', 'text', 'sensor.jdownloader_speed', false],
         ['entity_packages', 'Packages', 'text', 'sensor.jdownloader_packages', false],
         ['entity_downloads', 'Downloads', 'text', 'sensor.jdownloader_downloads', false],
+        ['entity_linkgrabber', 'Linkgrabber', 'text', 'sensor.jdownloader_linkgrabber', false],
       ]},
       { title: null, fields: [
         ['default_download_path', 'Default download path', 'text', '/share/downloads', false],

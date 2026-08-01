@@ -13,6 +13,7 @@ export interface JDownloaderCardConfig {
   entity_speed?: string;
   entity_packages?: string;
   entity_downloads?: string;
+  entity_linkgrabber?: string;
   // Display options
   hide_title?: boolean;
   hide_controls?: boolean;

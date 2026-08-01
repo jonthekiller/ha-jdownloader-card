@@ -1136,6 +1136,24 @@ const cardStyles = i$3`
     text-align: right;
   }
 
+  .link-host {
+    font-size: 0.7rem;
+    color: var(--jd-secondary-text);
+    flex-shrink: 0;
+    min-width: 70px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .link-size {
+    font-size: 0.75rem;
+    color: var(--jd-secondary-text);
+    flex-shrink: 0;
+    min-width: 50px;
+    text-align: right;
+  }
+
   .link-progress {
     flex: 0 0 60px;
     height: 2px;
@@ -1464,6 +1482,7 @@ const translations = {
       entity_speed: "Speed Entity",
       entity_packages: "Packages Entity",
       entity_downloads: "Downloads Entity",
+      entity_linkgrabber: "Linkgrabber Entity",
       hide_title: "Hide Title",
       hide_controls: "Hide Controls",
       hide_add_link: "Hide Add Link",
@@ -1547,6 +1566,7 @@ const translations = {
       entity_speed: "Entité Vitesse",
       entity_packages: "Entité Paquets",
       entity_downloads: "Entité Téléchargements",
+      entity_linkgrabber: "Entité Linkgrabber",
       hide_title: "Masquer le titre",
       hide_controls: "Masquer les contrôles",
       hide_add_link: "Masquer l'ajout de lien",
@@ -1627,7 +1647,8 @@ let JDownloaderCardEditor = class extends HTMLElement {
         ["entity_status", "Status", "text", "sensor.jdownloader_status", false],
         ["entity_speed", "Speed", "text", "sensor.jdownloader_speed", false],
         ["entity_packages", "Packages", "text", "sensor.jdownloader_packages", false],
-        ["entity_downloads", "Downloads", "text", "sensor.jdownloader_downloads", false]
+        ["entity_downloads", "Downloads", "text", "sensor.jdownloader_downloads", false],
+        ["entity_linkgrabber", "Linkgrabber", "text", "sensor.jdownloader_linkgrabber", false]
       ] },
       { title: null, fields: [
         ["default_download_path", "Default download path", "text", "/share/downloads", false],
@@ -1910,6 +1931,11 @@ let JDownloaderCard = class extends i {
       ...pkg,
       source: "linkgrabber"
     }));
+  }
+  _getLinkgrabberLinks() {
+    const state2 = this._getLinkgrabberEntity();
+    if (!state2) return [];
+    return state2.attributes.links || [];
   }
   _getLinks() {
     const state2 = this._getDownloadsEntity();
@@ -2317,11 +2343,18 @@ let JDownloaderCard = class extends i {
     const packages = this._getPackages();
     const linkgrabberPackages = this._getLinkgrabberPackages();
     const allLinks = this._getLinks();
+    const allLgLinks = this._getLinkgrabberLinks();
     const linksByPackage = /* @__PURE__ */ new Map();
     for (const link of allLinks) {
       const pkgUuid = link.packageUUID;
       if (!linksByPackage.has(pkgUuid)) linksByPackage.set(pkgUuid, []);
       linksByPackage.get(pkgUuid).push(link);
+    }
+    const lgLinksByPackage = /* @__PURE__ */ new Map();
+    for (const link of allLgLinks) {
+      const pkgUuid = link.packageUUID;
+      if (!lgLinksByPackage.has(pkgUuid)) lgLinksByPackage.set(pkgUuid, []);
+      lgLinksByPackage.get(pkgUuid).push(link);
     }
     const allPackages = [...packages, ...linkgrabberPackages];
     if (allPackages.length === 0) {
@@ -2345,7 +2378,10 @@ let JDownloaderCard = class extends i {
     ];
     return b`
       <div class="downloads">
-        ${sortedPackages.map((pkg) => this._renderPackage(lang, pkg, linksByPackage.get(pkg.uuid) ?? []))}
+        ${sortedPackages.map((pkg) => {
+      const links = pkg.source === "linkgrabber" ? lgLinksByPackage.get(pkg.uuid) ?? [] : linksByPackage.get(pkg.uuid) ?? [];
+      return this._renderPackage(lang, pkg, links);
+    })}
       </div>
     `;
   }
@@ -2357,7 +2393,8 @@ let JDownloaderCard = class extends i {
     if (isQueue) {
       return b`
         <div class="package-item queue-item">
-          <div class="package-header">
+          <div class="package-header" @click=${() => this._togglePackage(pkg.uuid)}>
+            <span class="chevron ${isExpanded ? "expanded" : ""}">❯</span>
             <div class="package-info">
               <div class="package-name" title="${pkg.name}">${pkg.name}</div>
               <div class="package-meta">
@@ -2368,6 +2405,18 @@ let JDownloaderCard = class extends i {
             </div>
             <span class="queue-badge">${localize(lang, "card", "waiting")}</span>
           </div>
+          ${isExpanded && links.length > 0 ? b`
+            <div class="package-links">
+              ${links.map((link) => b`
+                <div class="link-item">
+                  <span class="link-status-icon" style="color:var(--jd-inactive-color)">⏳</span>
+                  <span class="link-name" title="${link.name}">${link.name}</span>
+                  <span class="link-host">${link.host ?? ""}</span>
+                  ${link.bytesTotal > 0 ? b`<span class="link-size">${formatBytes(link.bytesTotal)}</span>` : ""}
+                </div>
+              `)}
+            </div>
+          ` : ""}
           <div class="progress-bar">
             <div class="progress-fill queue" style="width: 0%"></div>
           </div>

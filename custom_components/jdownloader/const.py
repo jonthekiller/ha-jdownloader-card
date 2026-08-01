@@ -50,6 +50,7 @@ API_SET_DOWNLOAD_LIMIT = "/downloadcontroller/setDownloadLimit"
 API_GET_SAVE_TO = "/linkcollector/getDownloadFolderHistorySelectionBase"
 API_CLEAN_LINKGRABBER = "/linkgrabberv2/cleanup"
 API_QUERY_LINKGRABBER_PACKAGES = "/linkgrabberv2/queryPackages"
+API_QUERY_LINKGRABBER_LINKS = "/linkgrabberv2/queryLinks"
 API_CLEAN_DOWNLOADS = "/downloadsV2/cleanup"
 API_QUERY_DOWNLOADS_PACKAGES = "/downloadsV2/queryPackages"
 

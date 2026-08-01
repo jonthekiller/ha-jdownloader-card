@@ -168,7 +168,22 @@ SENSOR_DESCRIPTIONS: list[JDownloaderSensorEntityDescription] = [
                 }
                 for pkg in data.linkgrabber_packages
             ],
+            "links": [
+                {
+                    "uuid": link.uuid,
+                    "name": link.name,
+                    "url": link.url,
+                    "status": link.status,
+                    "bytesTotal": link.bytes_total,
+                    "host": link.host,
+                    "packageUUID": link.package_uuid,
+                    "enabled": link.enabled,
+                    "finished": link.finished,
+                }
+                for link in data.linkgrabber_links
+            ],
             "total_packages": len(data.linkgrabber_packages),
+            "total_links": len(data.linkgrabber_links),
             "total_bytes": sum(p.bytes_total for p in data.linkgrabber_packages),
         },
     ),
