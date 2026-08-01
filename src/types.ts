@@ -27,6 +27,7 @@ export interface JDPackage {
   comment: string;
   childCount: number;
   activeTask: string;
+  source?: 'download' | 'linkgrabber';
 }
 
 /** A single download link within a package */

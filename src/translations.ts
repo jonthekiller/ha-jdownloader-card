@@ -36,6 +36,9 @@ export const translations: Record<string, TranslationMessages> = {
       of: 'of',
       total: 'Total',
       files: 'Files',
+      queue: 'Queue',
+      linkgrabber_queue: 'Linkgrabber Queue',
+      waiting: 'Waiting',
     },
     action: {
       play: 'Start downloads',
@@ -71,6 +74,7 @@ export const translations: Record<string, TranslationMessages> = {
       finished: 'Finished',
       stopped: 'Stopped',
       waiting: 'Waiting',
+      waiting_status: 'Waiting',
     },
     config: {
       title: 'Card Title',
@@ -115,6 +119,9 @@ export const translations: Record<string, TranslationMessages> = {
       of: 'sur',
       total: 'Total',
       files: 'Fichiers',
+      queue: 'File d\'attente',
+      linkgrabber_queue: 'File Linkgrabber',
+      waiting: 'En attente',
     },
     action: {
       play: 'Démarrer',
@@ -150,6 +157,7 @@ export const translations: Record<string, TranslationMessages> = {
       finished: 'Terminé',
       stopped: 'Arrêté',
       waiting: 'En attente',
+      waiting_status: 'En attente',
     },
     config: {
       title: 'Titre de la carte',

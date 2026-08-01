@@ -218,6 +218,9 @@ export class JDownloaderCard extends LitElement {
   private _getDownloadsEntity(): StateObj | undefined {
     return this._getState(this._resolveEntity('downloads'));
   }
+  private _getLinkgrabberEntity(): StateObj | undefined {
+    return this._getState(this._resolveEntity('linkgrabber'));
+  }
 
   private _getStatus(): string {
     const state = this._getStatusEntity();
@@ -243,7 +246,19 @@ export class JDownloaderCard extends LitElement {
   private _getPackages(): JDPackage[] {
     const state = this._getPackagesEntity();
     if (!state) return [];
-    return (state.attributes.packages as JDPackage[]) || [];
+    return ((state.attributes.packages as JDPackage[]) || []).map((pkg) => ({
+      ...pkg,
+      source: 'download',
+    }));
+  }
+
+  private _getLinkgrabberPackages(): JDPackage[] {
+    const state = this._getLinkgrabberEntity();
+    if (!state) return [];
+    return ((state.attributes.packages as JDPackage[]) || []).map((pkg) => ({
+      ...pkg,
+      source: 'linkgrabber',
+    }));
   }
 
   private _getLinks() {
@@ -302,11 +317,13 @@ export class JDownloaderCard extends LitElement {
 
   private _getTotalStats() {
     const packages = this._getPackages();
+    const linkgrabberPackages = this._getLinkgrabberPackages();
     let totalBytes = 0;
     let loadedBytes = 0;
     let activeCount = 0;
     let finishedCount = 0;
     let totalCount = 0;
+    let queueCount = 0;
 
     for (const pkg of packages) {
       totalBytes += pkg.bytesTotal || 0;
@@ -316,9 +333,16 @@ export class JDownloaderCard extends LitElement {
       if (pkg.enabled && !pkg.finished) activeCount++;
     }
 
+    // Include linkgrabber queue in total
+    for (const pkg of linkgrabberPackages) {
+      totalBytes += pkg.bytesTotal || 0;
+      totalCount += pkg.childCount || 1;
+      queueCount += pkg.childCount || 1;
+    }
+
     const percent = totalBytes > 0 ? (loadedBytes / totalBytes) * 100 : 0;
 
-    return { totalBytes, loadedBytes, percent, activeCount, finishedCount, totalCount };
+    return { totalBytes, loadedBytes, percent, activeCount, finishedCount, totalCount, queueCount };
   }
 
   // ─── Actions (new integration services) ────────────────────────────────
@@ -693,6 +717,7 @@ export class JDownloaderCard extends LitElement {
 
   private _renderDownloads(lang: string): TemplateResult {
     const packages = this._getPackages();
+    const linkgrabberPackages = this._getLinkgrabberPackages();
     const allLinks = this._getLinks();
 
     // Map links to packages
@@ -703,7 +728,10 @@ export class JDownloaderCard extends LitElement {
       linksByPackage.get(pkgUuid)!.push(link);
     }
 
-    if (packages.length === 0) {
+    // Merge downloads and queue items
+    const allPackages: JDPackage[] = [...packages, ...linkgrabberPackages];
+
+    if (allPackages.length === 0) {
       return html`
         <div class="no-downloads">
           <div style="font-size:2rem;opacity:0.3">📥</div>
@@ -713,14 +741,23 @@ export class JDownloaderCard extends LitElement {
       `;
     }
 
-    const filteredPackages = packages.filter((pkg) => {
+    // Filter finished downloads if needed
+    const filteredDownloads = packages.filter((pkg) => {
       if (this.showFinished) return true;
       return !pkg.finished;
     });
 
+    // Sort: running downloads first, then idle/linkgrabber, then finished
+    const sortedPackages: JDPackage[] = [
+      ...filteredDownloads.filter((p) => p.running).sort((a, b) => b.speed - a.speed),
+      ...filteredDownloads.filter((p) => !p.running && !p.finished),
+      ...linkgrabberPackages,
+      ...filteredDownloads.filter((p) => p.finished),
+    ];
+
     return html`
       <div class="downloads">
-        ${filteredPackages.map((pkg) => this._renderPackage(lang, pkg, linksByPackage.get(pkg.uuid) ?? []))}
+        ${sortedPackages.map((pkg) => this._renderPackage(lang, pkg, linksByPackage.get(pkg.uuid) ?? []))}
       </div>
     `;
   }
@@ -729,6 +766,28 @@ export class JDownloaderCard extends LitElement {
     const isExpanded = this.expandedPackages.has(pkg.uuid);
     const dlStatus = getDownloadStatus(pkg);
     const percent = pkg.bytesTotal > 0 ? ((pkg.bytesLoaded / pkg.bytesTotal) * 100) : 0;
+    const isQueue = pkg.source === 'linkgrabber';
+
+    if (isQueue) {
+      return html`
+        <div class="package-item queue-item">
+          <div class="package-header">
+            <div class="package-info">
+              <div class="package-name" title="${pkg.name}">${pkg.name}</div>
+              <div class="package-meta">
+                ${pkg.saveTo ? html`<span title="${pkg.saveTo}"><span class="meta-icon">📁</span> ${pkg.saveTo.split('/').pop()}</span>` : ''}
+                <span>${pkg.childCount || 0} ${localize(lang, 'card', 'files')}</span>
+                ${pkg.bytesTotal > 0 ? html`<span>${formatBytes(pkg.bytesTotal)}</span>` : ''}
+              </div>
+            </div>
+            <span class="queue-badge">${localize(lang, 'card', 'waiting')}</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill queue" style="width: 0%"></div>
+          </div>
+        </div>
+      `;
+    }
 
     return html`
       <div class="package-item">

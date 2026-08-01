@@ -409,6 +409,38 @@ export const cardStyles = css`
     overflow: hidden;
     transition: all 0.2s;
   }
+  /* Queue item (Linkgrabber packages) */
+  .queue-item {
+    background: var(--secondary-background-color, #f5f5f5);
+    border-left: 3px solid var(--jd-inactive-color);
+    opacity: 0.8;
+  }
+
+  .queue-item .package-header:hover {
+    background: color-mix(in srgb, var(--jd-inactive-color) 5%, transparent);
+  }
+
+  .queue-item .package-name {
+    color: var(--jd-secondary-text);
+  }
+
+  .queue-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: white;
+    background: var(--jd-warning-color, #ff9800);
+    border-radius: 1em;
+    padding: 2px 8px;
+    flex-shrink: 0;
+  }
+
+  .progress-fill.queue {
+    background: var(--jd-inactive-color);
+  }
 
   .package-header {
     display: flex;
