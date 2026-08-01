@@ -2071,13 +2071,15 @@ let JDownloaderCard = class extends i {
     const connected = this._isConnected();
     return b`
       <ha-card>
-        ${!this.config.hide_title ? this._renderHeader(lang) : ""}
+        ${!this.config.hide_title && !this.config.compact_mode ? this._renderHeader(lang) : ""}
 
         ${connected ? b`
           ${this._renderToolbar(lang, status)}
-          ${!this.config.hide_add_link ? this._renderAddLinkSection(lang) : ""}
-          ${this._renderSummaryBar(lang)}
-          ${this._renderDownloads(lang)}
+          ${!this.config.compact_mode ? b`
+            ${!this.config.hide_add_link ? this._renderAddLinkSection(lang) : ""}
+            ${this._renderSummaryBar(lang)}
+            ${this._renderDownloads(lang)}
+          ` : ""}
         ` : b`
           <div class="error-state">
             <ha-icon icon="mdi:alert-circle"></ha-icon>

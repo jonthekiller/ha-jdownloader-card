@@ -475,13 +475,15 @@ export class JDownloaderCard extends LitElement {
 
     return html`
       <ha-card>
-        ${!this.config.hide_title ? this._renderHeader(lang) : ''}
+        ${!this.config.hide_title && !this.config.compact_mode ? this._renderHeader(lang) : ''}
 
         ${connected ? html`
           ${this._renderToolbar(lang, status)}
-          ${!this.config.hide_add_link ? this._renderAddLinkSection(lang) : ''}
-          ${this._renderSummaryBar(lang)}
-          ${this._renderDownloads(lang)}
+          ${!this.config.compact_mode ? html`
+            ${!this.config.hide_add_link ? this._renderAddLinkSection(lang) : ''}
+            ${this._renderSummaryBar(lang)}
+            ${this._renderDownloads(lang)}
+          ` : ''}
         ` : html`
           <div class="error-state">
             <ha-icon icon="mdi:alert-circle"></ha-icon>
