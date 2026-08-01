@@ -175,8 +175,9 @@ class JDownloaderCoordinator(DataUpdateCoordinator[JDownloaderData]):
                     _LOGGER.debug("POST %s -> %s", base_url, resp.status)
                     resp.raise_for_status()
                     result = await resp.json()
-                    if isinstance(result.get("data"), str):
-                        return _json.loads(result["data"])
+                    data = result.get("data")
+                    if isinstance(data, str) and data:
+                        return _json.loads(data)
                     return result
             else:
                 # GET request
@@ -184,8 +185,9 @@ class JDownloaderCoordinator(DataUpdateCoordinator[JDownloaderData]):
                     _LOGGER.debug("GET %s -> %s", base_url, resp.status)
                     resp.raise_for_status()
                     result = await resp.json()
-                    if isinstance(result.get("data"), str):
-                        return _json.loads(result["data"])
+                    data = result.get("data")
+                    if isinstance(data, str) and data:
+                        return _json.loads(data)
                     return result
         except asyncio.TimeoutError as err:
             raise UpdateFailed(f"Timeout connecting to {base_url}") from err
