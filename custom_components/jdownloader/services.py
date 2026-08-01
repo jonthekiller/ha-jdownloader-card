@@ -220,13 +220,16 @@ def async_setup_services(hass: HomeAssistant) -> None:
         """Move packages from Linkgrabber to Download List.
 
         Accepts package_ids (list of package UUIDs) to move.
+        API requires arrays encoded as JSON strings in query params:
+        packageIds=[12345,67890] (not packageIds=12345,67890)
         """
         package_ids = service_call.data.get(DATA_PACKAGE_IDS, [])
         coordinator = _get_coordinator(hass)
         try:
-            # Build query string: /linkgrabberv2/moveToDownloadlist?packageIds=uuid1,uuid2
-            ids_str = ",".join(str(p) for p in package_ids)
-            url = f"{API_MOVE_TO_DOWNLOAD_LIST}?packageIds={ids_str}"
+            # Encode arrays as JSON strings in URL (deprecated API format)
+            ids_json = "[" + ",".join(str(p) for p in package_ids) + "]"
+            from urllib.parse import quote as url_quote
+            url = f"{API_MOVE_TO_DOWNLOAD_LIST}?linkIds=%5B%5D&packageIds={url_quote(ids_json, safe='')}"
             result = await coordinator._api_call(url)  # type: ignore[arg-type]
             _LOGGER.info("Moved %d packages to download list: %s", len(package_ids), result)
         except Exception as err:  # pylint: disable=broad-except
