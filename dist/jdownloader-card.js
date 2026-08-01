@@ -1155,7 +1155,34 @@ const cardStyles = i$3`
     justify-content: center;
   }
 
-  /* Folder input wrapper - allows native datalist positioning */
+  /* Folder autocomplete popup — preserves JD folder order (not alpha-sorted) */
+  .folder-list {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    max-height: 200px;
+    overflow-y: auto;
+    background: var(--mdc-theme-surface, #fff);
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    z-index: 100;
+    margin-top: 4px;
+  }
+
+  .folder-item {
+    padding: 8px 12px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .folder-item:hover {
+    background: color-mix(in srgb, var(--jd-primary-color) 10%, transparent);
+  }
+
   .folder-input-wrapper {
     position: relative;
   }
@@ -1696,6 +1723,7 @@ let JDownloaderCard = class extends i {
     this.showAddLinkForm = false;
     this.showFinished = true;
     this.expandedPackages = /* @__PURE__ */ new Set();
+    this.folderSuggestions = [];
     this.showToast = false;
     this.toastMessage = "";
     this.toastType = "success";
@@ -1705,7 +1733,7 @@ let JDownloaderCard = class extends i {
     this._autostart = true;
     this._priority = "default";
     this._autoExtract = false;
-    this._folderCacheUpdated = false;
+    this._showFolderList = false;
   }
   static getConfigElement() {
     const editor = document.createElement("jdownloader-card-editor");
@@ -1843,11 +1871,12 @@ let JDownloaderCard = class extends i {
         return cache.folders;
       }
     }
-    const packages = this._getPackages();
-    const folderPaths = [...new Set(packages.map((p2) => p2.saveTo).filter((p2) => p2))];
     const statusAttrs = this.hass?.states[this._resolveEntity("status")]?.attributes ?? {};
     const history = Array.isArray(statusAttrs["folder_history"]) ? statusAttrs["folder_history"] : [];
-    const all = [.../* @__PURE__ */ new Set([...folderPaths, ...history])];
+    const packages = this._getPackages();
+    const historySet = new Set(history);
+    const currentFolders = packages.map((p2) => p2.saveTo).filter((p2) => p2 && !historySet.has(p2));
+    const all = [...history, ...currentFolders];
     const max = this.config.max_folder_suggestions ?? 15;
     const result = all.slice(0, max);
     if (result.length > 0 && result.length !== getFolderCache()?.folders.length) {
@@ -1930,9 +1959,30 @@ let JDownloaderCard = class extends i {
     }, 3e3);
   }
   // ─── Folder Suggestions ─────────────────────────────────────────────────
+  _onFolderFocus() {
+    if (this._showFolderList) return;
+    this.folderSuggestions = this._getFolders();
+    this._showFolderList = this.folderSuggestions.length > 0;
+  }
+  _onFolderBlur() {
+    setTimeout(() => {
+      this._showFolderList = false;
+    }, 200);
+  }
   _onFolderInput(ev) {
     const value = ev.target.value;
     this._destinationFolder = value;
+    if (!value) {
+      this._onFolderFocus();
+    } else {
+      const all = this._getFolders();
+      this.folderSuggestions = all.filter((p2) => p2.toLowerCase().includes(value.toLowerCase()));
+      this._showFolderList = this.folderSuggestions.length > 0 && value.length > 0;
+    }
+  }
+  _selectFolder(folder) {
+    this._destinationFolder = folder;
+    this._showFolderList = false;
   }
   // ─── Expand/Collapse Package ────────────────────────────────────────────
   _togglePackage(uuid) {
@@ -2066,6 +2116,7 @@ let JDownloaderCard = class extends i {
         <div class="add-link-section">
           <button class="add-link-toggle" @click=${() => {
         this.showAddLinkForm = true;
+        this._onFolderFocus();
       }}>
             🔗 ${localize(lang, "action", "add_link")}
           </button>
@@ -2089,22 +2140,27 @@ let JDownloaderCard = class extends i {
             ></textarea>
           </div>
 
-          <!-- Destination folder with autocomplete (datalist) -->
+          <!-- Destination folder with autocomplete (preserves JD order) -->
           <div class="form-group folder-input-wrapper">
             <label class="form-label">${localize(lang, "add_link", "folder_label")}</label>
             <input
               class="form-input"
               type="text"
-              list="folder-datalist"
               .value="${this._destinationFolder}"
               placeholder="${localize(lang, "add_link", "folder_placeholder")}"
               @input=${this._onFolderInput}
+              @focus=${this._onFolderFocus}
+              @blur=${this._onFolderBlur}
             />
-            <datalist id="folder-datalist">
-              ${this._getFolders().map((folder) => b`
-                <option value="${folder}">${folder}</option>
-              `)}
-            </datalist>
+            ${this._showFolderList && this.folderSuggestions.length > 0 ? b`
+              <div class="folder-list">
+                ${this.folderSuggestions.map((folder) => b`
+                  <div class="folder-item" @click=${() => this._selectFolder(folder)}>
+                    ${folder}
+                  </div>
+                `)}
+              </div>
+            ` : ""}
           </div>
 
           <!-- Package name + priority -->
@@ -2289,6 +2345,9 @@ __decorateClass([
 __decorateClass([
   r()
 ], JDownloaderCard.prototype, "expandedPackages", 2);
+__decorateClass([
+  r()
+], JDownloaderCard.prototype, "folderSuggestions", 2);
 __decorateClass([
   r()
 ], JDownloaderCard.prototype, "showToast", 2);
