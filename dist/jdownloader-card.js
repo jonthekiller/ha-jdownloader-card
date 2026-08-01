@@ -1362,11 +1362,6 @@ function saveFolderCache(folders) {
   } catch {
   }
 }
-function isFolderCacheExpired(maxAgeMs = 3e5) {
-  const cache = getFolderCache();
-  if (!cache) return true;
-  return Date.now() - cache.timestamp > maxAgeMs;
-}
 const translations = {
   en: {
     status: {
@@ -1734,6 +1729,7 @@ let JDownloaderCard = class extends i {
     this._priority = "default";
     this._autoExtract = false;
     this._showFolderList = false;
+    this._allFoldersCache = { folders: [], timestamp: 0 };
   }
   static getConfigElement() {
     const editor = document.createElement("jdownloader-card-editor");
@@ -1865,24 +1861,32 @@ let JDownloaderCard = class extends i {
     return state2.attributes.links || [];
   }
   _getFolders() {
-    if (!isFolderCacheExpired()) {
-      const cache = getFolderCache();
-      if (cache && cache.folders.length > 0) {
-        return cache.folders;
-      }
+    return this._getAllFolders().slice(0, this.config.max_folder_suggestions ?? 15);
+  }
+  /**
+   * Get ALL known folders (full cache for filtering).
+   * Cache persists across renders, refreshes every 5 min.
+   */
+  _getAllFolders() {
+    const now = Date.now();
+    if (this._allFoldersCache.folders.length > 0 && now - this._allFoldersCache.timestamp < 3e5) {
+      return this._allFoldersCache.folders;
+    }
+    const cached = getFolderCache();
+    if (cached && cached.folders.length > 0 && now - cached.timestamp < 3e5) {
+      this._allFoldersCache = { folders: cached.folders, timestamp: cached.timestamp };
+      return cached.folders;
     }
     const statusAttrs = this.hass?.states[this._resolveEntity("status")]?.attributes ?? {};
     const history = Array.isArray(statusAttrs["folder_history"]) ? statusAttrs["folder_history"] : [];
     const packages = this._getPackages();
     const historySet = new Set(history);
     const currentFolders = packages.map((p2) => p2.saveTo).filter((p2) => p2 && !historySet.has(p2));
-    const all = [...history, ...currentFolders];
-    const max = this.config.max_folder_suggestions ?? 15;
-    const result = all.slice(0, max);
-    if (result.length > 0 && result.length !== getFolderCache()?.folders.length) {
-      saveFolderCache(result);
-    }
-    return result;
+    const recentFolders = getRecentFolders().filter((f2) => !historySet.has(f2));
+    const all = [...history, ...currentFolders, ...recentFolders];
+    this._allFoldersCache = { folders: all, timestamp: now };
+    saveFolderCache(all);
+    return all;
   }
   _getTotalStats() {
     const packages = this._getPackages();
@@ -1975,8 +1979,8 @@ let JDownloaderCard = class extends i {
     if (!value) {
       this._onFolderFocus();
     } else {
-      const all = this._getFolders();
-      this.folderSuggestions = all.filter((p2) => p2.toLowerCase().includes(value.toLowerCase()));
+      const all = this._getAllFolders();
+      this.folderSuggestions = all.filter((p2) => p2.toLowerCase().includes(value.toLowerCase())).slice(0, 30);
       this._showFolderList = this.folderSuggestions.length > 0 && value.length > 0;
     }
   }

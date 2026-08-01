@@ -9,7 +9,7 @@ import { CARD_NAME, CARD_VERSION, DEFAULT_ENTITY_PREFIX, DEFAULT_REFRESH_INTERVA
 import { cardStyles } from './styles';
 import { JDownloaderCardConfig } from './card-config';
 import { JDPackage, Priority } from './types';
-import { formatBytes, formatEta, formatPercent, formatSpeed, getDownloadStatus, getFolderCache, isFolderCacheExpired, saveFolderCache, saveRecentFolder } from './helpers';
+import { formatBytes, formatEta, formatPercent, formatSpeed, getDownloadStatus, getFolderCache, getRecentFolders, isFolderCacheExpired, saveFolderCache, saveRecentFolder } from './helpers';
 import { localize, translations, getLocale } from './translations';
 // Ensure editor custom element is registered and bundled
 import './jdownloader-card-editor';
@@ -99,6 +99,9 @@ export class JDownloaderCard extends LitElement {
   private _priority: Priority = 'default';
   private _autoExtract = false;
   private _showFolderList = false;
+
+  // Full folder cache (all known folders — used for filtering)
+  private _allFoldersCache: { folders: string[]; timestamp: number } = { folders: [], timestamp: 0 };
 
   // ─── Lifecycle ──────────────────────────────────────────────────────────
 
@@ -250,34 +253,51 @@ export class JDownloaderCard extends LitElement {
   }
 
   private _getFolders(): string[] {
-    // Try to get cached folders first
-    if (!isFolderCacheExpired()) {
-      const cache = getFolderCache();
-      if (cache && cache.folders.length > 0) {
-        return cache.folders;
-      }
+    // Return only max_folder_suggestions (most recent per JD order)
+    return this._getAllFolders().slice(0, this.config.max_folder_suggestions ?? 15);
+  }
+
+  /**
+   * Get ALL known folders (full cache for filtering).
+   * Cache persists across renders, refreshes every 5 min.
+   */
+  private _getAllFolders(): string[] {
+    // Check in-memory cache (5 min TTL)
+    const now = Date.now();
+    if (this._allFoldersCache.folders.length > 0 && (now - this._allFoldersCache.timestamp) < 300_000) {
+      return this._allFoldersCache.folders;
     }
 
-    // Preserve JD order: folder_history first (most recent → oldest)
-    const statusAttrs = this.hass?.states[this._resolveEntity('status')]?.attributes ?? {};
-    const history = Array.isArray(statusAttrs['folder_history']) ? statusAttrs['folder_history'] : [];
+    // Try localStorage folder cache
+    const cached = getFolderCache();
+    if (cached && cached.folders.length > 0 && (now - cached.timestamp) < 300_000) {
+      this._allFoldersCache = { folders: cached.folders, timestamp: cached.timestamp };
+      return cached.folders;
+    }
 
-    // Add current package saveTo paths (not in history yet)
+    // Build full list from all sources (preserves JD order)
+    // 1. folder_history from status sensor (JD order: most recent first)
+    const statusAttrs = this.hass?.states[this._resolveEntity('status')]?.attributes ?? {};
+    const history = Array.isArray(statusAttrs['folder_history']) ? statusAttrs['folder_history'] as string[] : [];
+
+    // 2. Current package saveTo folders (deduplicated)
     const packages = this._getPackages();
     const historySet = new Set(history);
     const currentFolders = packages.map((p) => p.saveTo).filter((p) => p && !historySet.has(p));
 
-    // Combine: history (preserved JD order) + current packages
-    const all = [...history, ...currentFolders];
-    const max = this.config.max_folder_suggestions ?? 15;
-    const result = all.slice(0, max);
+    // 3. Recent folders from localStorage (user-saved from form submissions)
+    const recentFolders = getRecentFolders().filter((f) => !historySet.has(f));
 
-    // Save to cache
-    if (result.length > 0 && result.length !== getFolderCache()?.folders.length) {
-      saveFolderCache(result);
-    }
+    // Combine: history (JD order) + current + recent
+    const all = [...history, ...currentFolders, ...recentFolders];
 
-    return result;
+    // Cache
+    this._allFoldersCache = { folders: all, timestamp: now };
+
+    // Also save to localStorage
+    saveFolderCache(all);
+
+    return all;
   }
 
   private _getTotalStats() {
@@ -394,8 +414,9 @@ export class JDownloaderCard extends LitElement {
     if (!value) {
       this._onFolderFocus();
     } else {
-      const all = this._getFolders();
-      this.folderSuggestions = all.filter((p) => p.toLowerCase().includes(value.toLowerCase()));
+      // Filter across ALL cached folders (not just displayed max)
+      const all = this._getAllFolders();
+      this.folderSuggestions = all.filter((p) => p.toLowerCase().includes(value.toLowerCase())).slice(0, 30);
       this._showFolderList = this.folderSuggestions.length > 0 && value.length > 0;
     }
   }
