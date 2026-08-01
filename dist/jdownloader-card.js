@@ -1369,6 +1369,7 @@ const translations = {
       idle: "Idle",
       paused: "Paused",
       stopped: "Stopped",
+      stopped_state: "Stopped",
       offline: "Offline",
       extraction: "Extracting"
     },
@@ -1447,6 +1448,7 @@ const translations = {
       idle: "Inactif",
       paused: "En pause",
       stopped: "Arrêté",
+      stopped_state: "Arrêté",
       offline: "Hors ligne",
       extraction: "Décompression"
     },
