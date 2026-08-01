@@ -1992,11 +1992,12 @@ let JDownloaderCard = class extends i {
     return attrs.state ?? "IDLE";
   }
   /**
-   * Normalize JDownloader API status (ONLINE, IDLE, EXTRACTION, STOPPED_STATE, etc.)
+   * Normalize JDownloader API status (RUNNING, ONLINE, IDLE, EXTRACTION, STOPPED_STATE, etc.)
    * to CSS-safe lowercase class names used by translations and styles.
    */
   _getStatusClass(apiStatus) {
     switch (apiStatus) {
+      case "RUNNING":
       case "ONLINE":
         return "online";
       case "IDLE":
@@ -2286,7 +2287,7 @@ let JDownloaderCard = class extends i {
     `;
   }
   _renderControls(lang, status) {
-    const isRunning = status === "ONLINE" || status === "running";
+    const isRunning = status === "ONLINE" || status === "RUNNING" || status === "running";
     const isIdle = status === "IDLE" || status === "offline" || status === "idle";
     return b`
       <div class="controls">

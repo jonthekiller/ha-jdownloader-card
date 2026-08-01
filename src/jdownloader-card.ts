@@ -231,11 +231,12 @@ export class JDownloaderCard extends LitElement {
   }
 
   /**
-   * Normalize JDownloader API status (ONLINE, IDLE, EXTRACTION, STOPPED_STATE, etc.)
+   * Normalize JDownloader API status (RUNNING, ONLINE, IDLE, EXTRACTION, STOPPED_STATE, etc.)
    * to CSS-safe lowercase class names used by translations and styles.
    */
   private _getStatusClass(apiStatus: string): string {
     switch (apiStatus) {
+      case 'RUNNING':
       case 'ONLINE':
         return 'online';
       case 'IDLE':
@@ -593,7 +594,7 @@ export class JDownloaderCard extends LitElement {
   }
 
   private _renderControls(lang: string, status: string): TemplateResult {
-    const isRunning = status === 'ONLINE' || status === 'running';
+    const isRunning = status === 'ONLINE' || status === 'RUNNING' || status === 'running';
     const isIdle = status === 'IDLE' || status === 'offline' || status === 'idle';
 
     return html`
