@@ -43,9 +43,11 @@ export const translations: Record<string, TranslationMessages> = {
     action: {
       play: 'Start downloads',
       pause: 'Pause downloads',
+      resume: 'Resume downloads',
       stop: 'Stop downloads',
       start_success: 'Downloads started',
       pause_success: 'Downloads paused',
+      resume_success: 'Downloads resumed',
       stop_success: 'Downloads stopped',
       clean_finished: 'Clean finished links',
       clean_finished_success: 'Finished links removed from Linkgrabber',
@@ -132,9 +134,11 @@ export const translations: Record<string, TranslationMessages> = {
     action: {
       play: 'Démarrer',
       pause: 'Pause',
+      resume: 'Reprendre',
       stop: 'Arrêter',
       start_success: 'Téléchargements démarrés',
       pause_success: 'Téléchargements en pause',
+      resume_success: 'Téléchargements repris',
       stop_success: 'Téléchargements arrêtés',
       clean_finished: 'Nettoyer liens terminés',
       clean_finished_success: 'Liens terminés retirés du Linkgrabber',

@@ -1566,9 +1566,11 @@ const translations = {
     action: {
       play: "Start downloads",
       pause: "Pause downloads",
+      resume: "Resume downloads",
       stop: "Stop downloads",
       start_success: "Downloads started",
       pause_success: "Downloads paused",
+      resume_success: "Downloads resumed",
       stop_success: "Downloads stopped",
       clean_finished: "Clean finished links",
       clean_finished_success: "Finished links removed from Linkgrabber",
@@ -1655,9 +1657,11 @@ const translations = {
     action: {
       play: "Démarrer",
       pause: "Pause",
+      resume: "Reprendre",
       stop: "Arrêter",
       start_success: "Téléchargements démarrés",
       pause_success: "Téléchargements en pause",
+      resume_success: "Téléchargements repris",
       stop_success: "Téléchargements arrêtés",
       clean_finished: "Nettoyer liens terminés",
       clean_finished_success: "Liens terminés retirés du Linkgrabber",
@@ -2048,6 +2052,9 @@ let JDownloaderCard = class extends i {
       case "RUNNING":
       case "ONLINE":
         return "online";
+      case "PAUSED":
+      case "PAUSED_STATE":
+        return "paused";
       case "IDLE":
         return "idle";
       case "EXTRACTION":
@@ -2152,7 +2159,11 @@ let JDownloaderCard = class extends i {
   async _togglePlay() {
     this.actionFlash = "play";
     try {
-      await this._callService(INTEGRATION_DOMAIN, "start", {});
+      try {
+        await this._callService(INTEGRATION_DOMAIN, "start", {});
+      } catch {
+        await this._callService(INTEGRATION_DOMAIN, "resume", {});
+      }
       this._showToastMessage(localize(this.hass.language, "action", "start_success"), "success");
     } finally {
       setTimeout(() => {
@@ -2165,6 +2176,17 @@ let JDownloaderCard = class extends i {
     try {
       await this._callService(INTEGRATION_DOMAIN, "pause", {});
       this._showToastMessage(localize(this.hass.language, "action", "pause_success"), "success");
+    } finally {
+      setTimeout(() => {
+        this.actionFlash = null;
+      }, 500);
+    }
+  }
+  async _toggleResume() {
+    this.actionFlash = "play";
+    try {
+      await this._callService(INTEGRATION_DOMAIN, "resume", {});
+      this._showToastMessage(localize(this.hass.language, "action", "resume_success"), "success");
     } finally {
       setTimeout(() => {
         this.actionFlash = null;
@@ -2360,6 +2382,7 @@ let JDownloaderCard = class extends i {
   }
   _renderControls(lang, status) {
     const isRunning = status === "ONLINE" || status === "RUNNING" || status === "running";
+    const isPaused = status === "PAUSED" || status === "PAUSED_STATE" || status.toLowerCase().includes("pause");
     const isIdle = status === "IDLE" || status === "offline" || status === "idle";
     return b`
       <div class="controls">
@@ -2372,10 +2395,17 @@ let JDownloaderCard = class extends i {
         </button>
         <button class="control-btn control-btn--primary ${this.actionFlash === "pause" ? "action-flash" : ""}"
           @click=${this._togglePause}
-          ?disabled=${!isRunning}
+          ?disabled=${!isRunning || isPaused}
           title="${localize(lang, "action", "pause")}"
           aria-label="${localize(lang, "action", "pause")}">
           ❚❚
+        </button>
+        <button class="control-btn control-btn--primary ${this.actionFlash === "play" ? "action-flash" : ""}"
+          @click=${this._toggleResume}
+          ?disabled=${!isPaused}
+          title="${localize(lang, "action", "resume")}"
+          aria-label="${localize(lang, "action", "resume")}">
+          ▶️
         </button>
         <button class="control-btn control-btn--error ${this.actionFlash === "stop" ? "action-flash" : ""}"
           @click=${this._toggleStop}

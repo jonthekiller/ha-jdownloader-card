@@ -139,8 +139,13 @@ def async_setup_services(hass: HomeAssistant) -> None:
             raise HomeAssistantError(f"Failed to pause downloads: {err}") from err
 
     async def _resume(service_call: ServiceCall) -> None:
-        """Resume downloads."""
-        await _start(service_call)
+        """Resume paused downloads (pause?value=false)."""
+        coordinator = _get_coordinator(hass)
+        try:
+            result = await coordinator._api_call(f"{API_PAUSE}?value=false")  # type: ignore[arg-type]
+            _LOGGER.info("Resumed downloads: %s", result)
+        except Exception as err:  # pylint: disable=broad-except
+            raise HomeAssistantError(f"Failed to resume downloads: {err}") from err
 
     async def _speed_limit(service_call: ServiceCall) -> None:
         """Set download speed limit."""

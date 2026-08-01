@@ -241,6 +241,9 @@ export class JDownloaderCard extends LitElement {
       case 'RUNNING':
       case 'ONLINE':
         return 'online';
+      case 'PAUSED':
+      case 'PAUSED_STATE':
+        return 'paused';
       case 'IDLE':
         return 'idle';
       case 'EXTRACTION':
@@ -379,7 +382,12 @@ export class JDownloaderCard extends LitElement {
   private async _togglePlay(): Promise<void> {
     this.actionFlash = 'play';
     try {
-      await this._callService(INTEGRATION_DOMAIN, 'start', {});
+      // Try start first, then resume (pause?value=false) — start only works from linkgrabber
+      try {
+        await this._callService(INTEGRATION_DOMAIN, 'start', {});
+      } catch {
+        await this._callService(INTEGRATION_DOMAIN, 'resume', {});
+      }
       this._showToastMessage(localize(this.hass!.language, 'action', 'start_success'), 'success');
     } finally {
       setTimeout(() => { this.actionFlash = null; }, 500);
@@ -391,6 +399,16 @@ export class JDownloaderCard extends LitElement {
     try {
       await this._callService(INTEGRATION_DOMAIN, 'pause', {});
       this._showToastMessage(localize(this.hass!.language, 'action', 'pause_success'), 'success');
+    } finally {
+      setTimeout(() => { this.actionFlash = null; }, 500);
+    }
+  }
+
+  private async _toggleResume(): Promise<void> {
+    this.actionFlash = 'play';
+    try {
+      await this._callService(INTEGRATION_DOMAIN, 'resume', {});
+      this._showToastMessage(localize(this.hass!.language, 'action', 'resume_success'), 'success');
     } finally {
       setTimeout(() => { this.actionFlash = null; }, 500);
     }
@@ -615,6 +633,7 @@ export class JDownloaderCard extends LitElement {
 
   private _renderControls(lang: string, status: string): TemplateResult {
     const isRunning = status === 'ONLINE' || status === 'RUNNING' || status === 'running';
+    const isPaused = status === 'PAUSED' || status === 'PAUSED_STATE' || status.toLowerCase().includes('pause');
     const isIdle = status === 'IDLE' || status === 'offline' || status === 'idle';
 
     return html`
@@ -628,10 +647,17 @@ export class JDownloaderCard extends LitElement {
         </button>
         <button class="control-btn control-btn--primary ${this.actionFlash === 'pause' ? 'action-flash' : ''}"
           @click=${this._togglePause}
-          ?disabled=${!isRunning}
+          ?disabled=${!isRunning || isPaused}
           title="${localize(lang, 'action', 'pause')}"
           aria-label="${localize(lang, 'action', 'pause')}">
           ❚❚
+        </button>
+        <button class="control-btn control-btn--primary ${this.actionFlash === 'play' ? 'action-flash' : ''}"
+          @click=${this._toggleResume}
+          ?disabled=${!isPaused}
+          title="${localize(lang, 'action', 'resume')}"
+          aria-label="${localize(lang, 'action', 'resume')}">
+          ▶️
         </button>
         <button class="control-btn control-btn--error ${this.actionFlash === 'stop' ? 'action-flash' : ''}"
           @click=${this._toggleStop}
