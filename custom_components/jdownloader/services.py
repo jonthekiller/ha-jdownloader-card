@@ -8,24 +8,30 @@ from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
 
 from .const import (
-    DOMAIN,
-    SERVICE_ADD_LINK,
-    SERVICE_START,
-    SERVICE_STOP,
-    SERVICE_PAUSE,
-    SERVICE_RESUME,
-    SERVICE_SPEED_LIMIT,
+    API_ADD_LINKS,
+    API_CLEAN_LINKGRABBER,
+    API_PAUSE,
+    API_QUERY_LINKGRABBER_PACKAGES,
+    API_SET_DOWNLOAD_LIMIT,
+    API_START,
+    API_STOP,
+    CLEANUP_ACTION_FAILED,
+    CLEANUP_ACTION_FINISHED,
+    CLEANUP_MODE_LINKS_ONLY,
     DATA_AUTOSTART,
     DATA_DESTINATION_FOLDER,
     DATA_LINKS,
     DATA_PACKAGE_NAME,
     DATA_PRIORITY,
     DATA_SPEED_LIMIT_KB,
-    API_ADD_LINKS,
-    API_START,
-    API_PAUSE,
-    API_STOP,
-    API_SET_DOWNLOAD_LIMIT,
+    DOMAIN,
+    SERVICE_ADD_LINK,
+    SERVICE_CLEAN_FINISHED,
+    SERVICE_PAUSE,
+    SERVICE_RESUME,
+    SERVICE_SPEED_LIMIT,
+    SERVICE_START,
+    SERVICE_STOP,
 )
 from .coordinator import JDownloaderCoordinator
 
@@ -143,12 +149,83 @@ def async_setup_services(hass: HomeAssistant) -> None:
         except Exception as err:  # pylint: disable=broad-except
             raise HomeAssistantError(f"Failed to set speed limit: {err}") from err
 
+    async def _clean_finished(service_call: ServiceCall) -> None:
+        """Remove finished/failed links from Linkgrabber (without deleting files).
+
+        Queries Linkgrabber for all packages, identifies finished/failed ones,
+        then calls /linkgrabberv2/cleanup to remove them.
+        """
+        coordinator = _get_coordinator(hass)
+
+        # Step 1: Query Linkgrabber packages to get all UUIDs
+        try:
+            query_post_data = {
+                "params": [{"uuid": True, "finished": True, "status": True, "enabled": True}],
+                "revision": -1,
+            }
+            result = await coordinator._api_call(API_QUERY_LINKGRABBER_PACKAGES, query_post_data)
+            pkg_list = result.get("data", [])
+        except Exception as err:  # pylint: disable=broad-except
+            _LOGGER.warning("Failed to query linkgrabber packages: %s", err)
+            # Fall back to cleanup without UUID filtering
+            pkg_list = []
+
+        # Separate finished and failed package UUIDs
+        finished_uuids: list[int] = []
+        failed_uuids: list[int] = []
+        for pkg in pkg_list:
+            uuid = pkg.get("uuid")
+            if uuid is None:
+                continue
+            if pkg.get("finished"):
+                finished_uuids.append(uuid)
+            elif not pkg.get("enabled", True) or pkg.get("status") in ("offline", "skipped"):
+                failed_uuids.append(uuid)
+
+        # Step 2: Call cleanup API
+        cleanup_count = 0
+        # Clean finished
+        if finished_uuids:
+            try:
+                post_data = {
+                    "packageIds": finished_uuids,
+                    "action": CLEANUP_ACTION_FINISHED,
+                    "mode": CLEANUP_MODE_LINKS_ONLY,
+                    "selectionType": "ALL",
+                }
+                result = await coordinator._api_call(API_CLEAN_LINKGRABBER, post_data)
+                cleanup_count += len(finished_uuids)
+                _LOGGER.info("Cleaned %d finished packages: %s", len(finished_uuids), result)
+            except Exception as err:  # pylint: disable=broad-except
+                _LOGGER.warning("Failed to clean finished packages: %s", err)
+
+        # Clean failed/offline
+        if failed_uuids:
+            try:
+                post_data = {
+                    "packageIds": failed_uuids,
+                    "action": CLEANUP_ACTION_FAILED,
+                    "mode": CLEANUP_MODE_LINKS_ONLY,
+                    "selectionType": "ALL",
+                }
+                result = await coordinator._api_call(API_CLEAN_LINKGRABBER, post_data)
+                cleanup_count += len(failed_uuids)
+                _LOGGER.info("Cleaned %d failed packages: %s", len(failed_uuids), result)
+            except Exception as err:  # pylint: disable=broad-except
+                _LOGGER.warning("Failed to clean failed packages: %s", err)
+
+        if cleanup_count > 0:
+            _LOGGER.info("Total cleaned: %d packages from Linkgrabber", cleanup_count)
+        else:
+            _LOGGER.info("No packages to clean from Linkgrabber")
+
     hass.services.async_register(
         DOMAIN, SERVICE_ADD_LINK, _add_link, schema=ADD_LINK_SCHEMA
     )
     hass.services.async_register(DOMAIN, SERVICE_START, _start)
     hass.services.async_register(DOMAIN, SERVICE_STOP, _stop)
     hass.services.async_register(DOMAIN, SERVICE_PAUSE, _pause)
+    hass.services.async_register(DOMAIN, SERVICE_CLEAN_FINISHED, _clean_finished)
     hass.services.async_register(DOMAIN, SERVICE_RESUME, _resume)
     hass.services.async_register(
         DOMAIN, SERVICE_SPEED_LIMIT, _speed_limit, schema=SPEED_LIMIT_SCHEMA

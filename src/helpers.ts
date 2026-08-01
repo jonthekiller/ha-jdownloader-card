@@ -71,6 +71,14 @@ export function slugify(value: string, delimiter = '_'): string {
 }
 
 /**
+ * Folder cache structure
+ */
+export interface FolderCache {
+  folders: string[];
+  timestamp: number;
+}
+
+/**
  * Get recent folders from localStorage
  */
 export function getRecentFolders(): string[] {
@@ -95,6 +103,76 @@ export function saveRecentFolder(folder: string): void {
   } catch {
     // ignore
   }
+}
+
+/**
+ * Get folder cache from localStorage (with timestamp)
+ */
+export function getFolderCache(): FolderCache | null {
+  try {
+    const data = localStorage.getItem('jd-card-folder-cache');
+    if (data) return JSON.parse(data) as FolderCache;
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+/**
+ * Save folder cache to localStorage
+ */
+export function saveFolderCache(folders: string[]): void {
+  try {
+    const cache: FolderCache = { folders, timestamp: Date.now() };
+    localStorage.setItem('jd-card-folder-cache', JSON.stringify(cache));
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * Check if folder cache is expired
+ */
+export function isFolderCacheExpired(maxAgeMs: number = 300_000): boolean {
+  const cache = getFolderCache();
+  if (!cache) return true;
+  return Date.now() - cache.timestamp > maxAgeMs;
+}
+
+/**
+ * Group folders by parent directory
+ */
+export interface FolderGroup {
+  parent: string;
+  folders: string[];
+}
+
+export function groupFoldersByParent(folders: string[]): FolderGroup[] {
+  const parentMap = new Map<string, string[]>();
+  const unrated: string[] = [];
+
+  for (const folder of folders) {
+    const parts = folder.split('/');
+    if (parts.length > 1) {
+      const parent = parts.slice(0, -1).join('/');
+      const existing = parentMap.get(parent) || [];
+      existing.push(folder);
+      parentMap.set(parent, existing);
+    } else {
+      unrated.push(folder);
+    }
+  }
+
+  const groups: FolderGroup[] = [];
+  for (const [parent, children] of [...parentMap.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    groups.push({ parent, folders: children.sort((a, b) => a.localeCompare(b)) });
+  }
+
+  if (unrated.length > 0) {
+    groups.push({ parent: '(root)', folders: unrated.sort((a, b) => a.localeCompare(b)) });
+  }
+
+  return groups;
 }
 
 /**

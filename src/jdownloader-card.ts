@@ -9,7 +9,7 @@ import { CARD_NAME, CARD_VERSION, DEFAULT_ENTITY_PREFIX, DEFAULT_REFRESH_INTERVA
 import { cardStyles } from './styles';
 import { JDownloaderCardConfig } from './card-config';
 import { JDPackage, Priority } from './types';
-import { formatBytes, formatEta, formatPercent, formatSpeed, getDownloadStatus, getRecentFolders, saveRecentFolder } from './helpers';
+import { formatBytes, formatEta, formatPercent, formatSpeed, getDownloadStatus, getFolderCache, isFolderCacheExpired, saveFolderCache, saveRecentFolder } from './helpers';
 import { localize, translations, getLocale } from './translations';
 // Ensure editor custom element is registered and bundled
 import './jdownloader-card-editor';
@@ -80,8 +80,6 @@ export class JDownloaderCard extends LitElement {
 
   @state() private expandedPackages: Set<number> = new Set();
 
-  @state() private folderSuggestions: string[] = [];
-
   @state() private showToast = false;
 
   @state() private toastMessage = '';
@@ -98,7 +96,7 @@ export class JDownloaderCard extends LitElement {
   private _autostart = true;
   private _priority: Priority = 'default';
   private _autoExtract = false;
-  private _showFolderList = false;
+  private _folderCacheUpdated = false;
 
   // ─── Lifecycle ──────────────────────────────────────────────────────────
 
@@ -250,15 +248,33 @@ export class JDownloaderCard extends LitElement {
   }
 
   private _getFolders(): string[] {
-    const recent = getRecentFolders();
+    // Try to get cached folders first
+    if (!isFolderCacheExpired()) {
+      const cache = getFolderCache();
+      if (cache && cache.folders.length > 0) {
+        return cache.folders;
+      }
+    }
+
+    // Get folders from sensor data + package saveTo paths
     const packages = this._getPackages();
     const folderPaths = [...new Set(packages.map((p) => p.saveTo).filter((p) => p))];
+
     // Get JD download folder history from status entity
     const statusAttrs = this.hass?.states[this._resolveEntity('status')]?.attributes ?? {};
     const history = Array.isArray(statusAttrs['folder_history']) ? statusAttrs['folder_history'] : [];
-    const all = [...new Set([...recent, ...folderPaths, ...history])];
+
+    // Merge all sources and cache
+    const all = [...new Set([...folderPaths, ...history])];
     const max = this.config.max_folder_suggestions ?? 15;
-    return all.slice(0, max);
+    const result = all.slice(0, max);
+
+    // Save to cache
+    if (result.length > 0 && result.length !== getFolderCache()?.folders.length) {
+      saveFolderCache(result);
+    }
+
+    return result;
   }
 
   private _getTotalStats() {
@@ -294,6 +310,11 @@ export class JDownloaderCard extends LitElement {
 
   private async _toggleStop(): Promise<void> {
     await this._callService(INTEGRATION_DOMAIN, 'stop', {});
+  }
+
+  private async _cleanFinished(): Promise<void> {
+    await this._callService(INTEGRATION_DOMAIN, 'clean_finished', {});
+    this._showToastMessage(localize(this.hass!.language, 'action', 'clean_finished_success'), 'success');
   }
 
   private async _callService(domain: string, service: string, data: Record<string, unknown>): Promise<void> {
@@ -352,32 +373,9 @@ export class JDownloaderCard extends LitElement {
 
   // ─── Folder Suggestions ─────────────────────────────────────────────────
 
-  private _onFolderFocus(): void {
-    this.folderSuggestions = this._getFolders();
-    this._showFolderList = this.folderSuggestions.length > 0;
-  }
-
-  private _onFolderBlur(): void {
-    setTimeout(() => {
-      this._showFolderList = false;
-    }, 200);
-  }
-
   private _onFolderInput(ev: Event): void {
     const value = (ev.target as HTMLInputElement).value;
     this._destinationFolder = value;
-    if (value.length === 0) {
-      this._onFolderFocus();
-    } else {
-      const all = this._getFolders();
-      this.folderSuggestions = all.filter((p) => p.toLowerCase().includes(value.toLowerCase()));
-      this._showFolderList = this.folderSuggestions.length > 0 && value.length > 0;
-    }
-  }
-
-  private _selectFolder(folder: string): void {
-    this._destinationFolder = folder;
-    this._showFolderList = false;
   }
 
   // ─── Expand/Collapse Package ────────────────────────────────────────────
@@ -510,6 +508,12 @@ export class JDownloaderCard extends LitElement {
           aria-label="${localize(lang, 'action', 'stop')}">
           ■
         </button>
+        <button class="control-btn control-btn--warning"
+          @click=${this._cleanFinished}
+          title="${localize(lang, 'action', 'clean_finished')}"
+          aria-label="${localize(lang, 'action', 'clean_finished')}">
+          🗑
+        </button>
       </div>
     `;
   }
@@ -518,7 +522,7 @@ export class JDownloaderCard extends LitElement {
     if (!this.showAddLinkForm) {
       return html`
         <div class="add-link-section">
-          <button class="add-link-toggle" @click=${() => { this.showAddLinkForm = true; this._onFolderFocus(); }}>
+          <button class="add-link-toggle" @click=${() => { this.showAddLinkForm = true; }}>
             🔗 ${localize(lang, 'action', 'add_link')}
           </button>
         </div>
@@ -540,27 +544,22 @@ export class JDownloaderCard extends LitElement {
             ></textarea>
           </div>
 
-          <!-- Destination folder with autocomplete -->
+          <!-- Destination folder with autocomplete (datalist) -->
           <div class="form-group folder-input-wrapper">
             <label class="form-label">${localize(lang, 'add_link', 'folder_label')}</label>
             <input
               class="form-input"
               type="text"
+              list="folder-datalist"
               .value="${this._destinationFolder}"
               placeholder="${localize(lang, 'add_link', 'folder_placeholder')}"
               @input=${this._onFolderInput}
-              @focus=${this._onFolderFocus}
-              @blur=${this._onFolderBlur}
             />
-            ${this._showFolderList && this.folderSuggestions.length > 0 ? html`
-              <div class="folder-list">
-                ${this.folderSuggestions.map((folder) => html`
-                  <div class="folder-item" @click=${() => this._selectFolder(folder)}>
-                    ${folder}
-                  </div>
-                `)}
-              </div>
-            ` : ''}
+            <datalist id="folder-datalist">
+              ${this._getFolders().map((folder) => html`
+                <option value="${folder}">${folder}</option>
+              `)}
+            </datalist>
           </div>
 
           <!-- Package name + priority -->

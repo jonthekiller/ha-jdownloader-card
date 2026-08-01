@@ -57,6 +57,10 @@ stop:
   name: Stop
   description: Stop all downloads
 
+clean_finished:
+  name: Clean Finished Links
+  description: Remove finished/skipped links from Linkgrabber without deleting downloaded files
+
 pause:
   name: Pause
   description: Pause downloads

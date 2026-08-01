@@ -198,6 +198,10 @@ export const cardStyles = css`
     color: var(--jd-error-color);
   }
 
+  .control-btn--warning {
+    color: var(--jd-warning-color);
+  }
+
   /* Action button (header refresh) */
   .action-btn {
     display: flex;
@@ -581,39 +585,7 @@ export const cardStyles = css`
     justify-content: center;
   }
 
-  /* Folder autocomplete popup */
-  .folder-list {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    max-height: 200px;
-    overflow-y: auto;
-    background: var(--mdc-theme-surface, #fff);
-    border-radius: 8px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-    z-index: 100;
-    margin-top: 4px;
-  }
-
-  .folder-item {
-    padding: 8px 12px;
-    cursor: pointer;
-    font-size: 0.85rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .folder-item:hover {
-    background: color-mix(in srgb, var(--jd-primary-color) 10%, transparent);
-  }
-
-  .folder-item.recent {
-    color: var(--jd-secondary-text);
-    font-size: 0.8rem;
-  }
-
+  /* Folder input wrapper - allows native datalist positioning */
   .folder-input-wrapper {
     position: relative;
   }

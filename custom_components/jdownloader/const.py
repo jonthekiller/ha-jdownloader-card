@@ -18,6 +18,7 @@ SENSOR_PACKAGES = "packages"
 
 # Service names
 SERVICE_ADD_LINK = "add_link"
+SERVICE_CLEAN_FINISHED = "clean_finished"
 SERVICE_START = "start"
 SERVICE_STOP = "stop"
 SERVICE_PAUSE = "pause"
@@ -46,6 +47,13 @@ API_STOP = "/downloadcontroller/stop"
 API_RESUME = "/downloadcontroller/start"
 API_SET_DOWNLOAD_LIMIT = "/downloadcontroller/setDownloadLimit"
 API_GET_SAVE_TO = "/linkcollector/getDownloadFolderHistorySelectionBase"
+API_CLEAN_LINKGRABBER = "/linkgrabberv2/cleanup"
+API_QUERY_LINKGRABBER_PACKAGES = "/linkgrabberv2/queryPackages"
+
+# Cleanup actions (LinkCollectorAPIV2.cleanup)
+CLEANUP_ACTION_FINISHED = "DELETE_FINISHED"
+CLEANUP_ACTION_FAILED = "DELETE_FAILED"
+CLEANUP_MODE_LINKS_ONLY = "REMOVE_LINKS_ONLY"
 
 # States
 STATE_IDLE = "IDLE"
