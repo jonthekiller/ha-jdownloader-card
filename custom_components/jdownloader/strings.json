@@ -45,6 +45,14 @@
       "name": "Stop",
       "description": "Stop all downloads"
     },
+    "clean_finished": {
+      "name": "Clean Finished Links",
+      "description": "Remove finished/skipped links from Linkgrabber"
+    },
+    "move_to_download": {
+      "name": "Move to Download List",
+      "description": "Move Linkgrabber packages to the Download List"
+    },
     "pause": {
       "name": "Pause",
       "description": "Pause downloads"

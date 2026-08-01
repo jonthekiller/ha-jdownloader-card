@@ -12,6 +12,7 @@ from .const import (
     API_CLEAN_LINKGRABBER,
     API_PAUSE,
     API_CLEAN_DOWNLOADS,
+    API_MOVE_TO_DOWNLOAD_LIST,
     API_QUERY_DOWNLOADS_PACKAGES,
     API_SET_DOWNLOAD_LIMIT,
     API_START,
@@ -22,12 +23,14 @@ from .const import (
     DATA_AUTOSTART,
     DATA_DESTINATION_FOLDER,
     DATA_LINKS,
+    DATA_PACKAGE_IDS,
     DATA_PACKAGE_NAME,
     DATA_PRIORITY,
     DATA_SPEED_LIMIT_KB,
     DOMAIN,
     SERVICE_ADD_LINK,
     SERVICE_CLEAN_FINISHED,
+    SERVICE_MOVE_TO_DOWNLOAD,
     SERVICE_PAUSE,
     SERVICE_RESUME,
     SERVICE_SPEED_LIMIT,
@@ -213,6 +216,22 @@ def async_setup_services(hass: HomeAssistant) -> None:
 
         _LOGGER.info("Cleanup complete: %d operations executed", cleanup_count)
 
+    async def _move_to_download(service_call: ServiceCall) -> None:
+        """Move packages from Linkgrabber to Download List.
+
+        Accepts package_ids (list of package UUIDs) to move.
+        """
+        package_ids = service_call.data.get(DATA_PACKAGE_IDS, [])
+        coordinator = _get_coordinator(hass)
+        try:
+            # Build query string: /linkgrabberv2/moveToDownloadlist?packageIds=uuid1,uuid2
+            ids_str = ",".join(str(p) for p in package_ids)
+            url = f"{API_MOVE_TO_DOWNLOAD_LIST}?packageIds={ids_str}"
+            result = await coordinator._api_call(url)  # type: ignore[arg-type]
+            _LOGGER.info("Moved %d packages to download list: %s", len(package_ids), result)
+        except Exception as err:  # pylint: disable=broad-except
+            raise HomeAssistantError(f"Failed to move to download list: {err}") from err
+
     hass.services.async_register(
         DOMAIN, SERVICE_ADD_LINK, _add_link, schema=ADD_LINK_SCHEMA
     )
@@ -220,6 +239,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
     hass.services.async_register(DOMAIN, SERVICE_STOP, _stop)
     hass.services.async_register(DOMAIN, SERVICE_PAUSE, _pause)
     hass.services.async_register(DOMAIN, SERVICE_CLEAN_FINISHED, _clean_finished)
+    hass.services.async_register(DOMAIN, SERVICE_MOVE_TO_DOWNLOAD, _move_to_download)
     hass.services.async_register(DOMAIN, SERVICE_RESUME, _resume)
     hass.services.async_register(
         DOMAIN, SERVICE_SPEED_LIMIT, _speed_limit, schema=SPEED_LIMIT_SCHEMA

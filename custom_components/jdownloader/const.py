@@ -20,6 +20,7 @@ SENSOR_LINKGRABBER = "linkgrabber"
 # Service names
 SERVICE_ADD_LINK = "add_link"
 SERVICE_CLEAN_FINISHED = "clean_finished"
+SERVICE_MOVE_TO_DOWNLOAD = "move_to_download"
 SERVICE_START = "start"
 SERVICE_STOP = "stop"
 SERVICE_PAUSE = "pause"
@@ -33,6 +34,7 @@ DATA_PACKAGE_NAME = "package_name"
 DATA_AUTOSTART = "autostart"
 DATA_PRIORITY = "priority"
 DATA_SPEED_LIMIT_KB = "speed_limit_kb"
+DATA_PACKAGE_IDS = "package_ids"
 
 # API endpoints
 API_PING = "/device/ping"
@@ -51,6 +53,7 @@ API_GET_SAVE_TO = "/linkcollector/getDownloadFolderHistorySelectionBase"
 API_CLEAN_LINKGRABBER = "/linkgrabberv2/cleanup"
 API_QUERY_LINKGRABBER_PACKAGES = "/linkgrabberv2/queryPackages"
 API_QUERY_LINKGRABBER_LINKS = "/linkgrabberv2/queryLinks"
+API_MOVE_TO_DOWNLOAD_LIST = "/linkgrabberv2/moveToDownloadlist"
 API_CLEAN_DOWNLOADS = "/downloadsV2/cleanup"
 API_QUERY_DOWNLOADS_PACKAGES = "/downloadsV2/queryPackages"
 

@@ -438,6 +438,32 @@ export const cardStyles = css`
     flex-shrink: 0;
   }
 
+  .queue-download-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 50%;
+    background: var(--jd-primary-color);
+    color: white;
+    cursor: pointer;
+    flex-shrink: 0;
+    font-size: 14px;
+    transition: background 0.2s, transform 0.15s;
+    line-height: 1;
+  }
+
+  .queue-download-btn:hover {
+    background: color-mix(in srgb, var(--jd-primary-color) 80%, black);
+    transform: scale(1.1);
+  }
+
+  .queue-download-btn:active {
+    transform: scale(0.95);
+  }
+
   .progress-fill.queue {
     background: var(--jd-inactive-color);
   }

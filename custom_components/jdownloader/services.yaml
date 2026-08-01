@@ -61,6 +61,18 @@ clean_finished:
   name: Clean Finished Links
   description: Remove finished/skipped links from Linkgrabber without deleting downloaded files
 
+move_to_download:
+  name: Move to Download List
+  description: Move Linkgrabber packages to the Download List
+  fields:
+    package_ids:
+      name: Package IDs
+      description: List of package UUIDs to move to download list
+      example:
+        - 1234567890
+      selector:
+        text:
+
 pause:
   name: Pause
   description: Pause downloads

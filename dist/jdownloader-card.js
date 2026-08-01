@@ -1008,6 +1008,32 @@ const cardStyles = i$3`
     flex-shrink: 0;
   }
 
+  .queue-download-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 50%;
+    background: var(--jd-primary-color);
+    color: white;
+    cursor: pointer;
+    flex-shrink: 0;
+    font-size: 14px;
+    transition: background 0.2s, transform 0.15s;
+    line-height: 1;
+  }
+
+  .queue-download-btn:hover {
+    background: color-mix(in srgb, var(--jd-primary-color) 80%, black);
+    transform: scale(1.1);
+  }
+
+  .queue-download-btn:active {
+    transform: scale(0.95);
+  }
+
   .progress-fill.queue {
     background: var(--jd-inactive-color);
   }
@@ -1446,6 +1472,8 @@ const translations = {
       stop: "Stop downloads",
       clean_finished: "Clean finished links",
       clean_finished_success: "Finished links removed from Linkgrabber",
+      move_to_download: "Move to Download List",
+      move_to_download_success: "Package moved to Download List",
       speed_limit: "Toggle speed limit",
       refresh: "Refresh",
       add_link: "Add link",
@@ -1530,6 +1558,8 @@ const translations = {
       stop: "Arrêter",
       clean_finished: "Nettoyer liens terminés",
       clean_finished_success: "Liens terminés retirés du Linkgrabber",
+      move_to_download: "Passer en téléchargement",
+      move_to_download_success: "Paquet passé en téléchargement",
       speed_limit: "Limite de vitesse",
       refresh: "Actualiser",
       add_link: "Ajouter un lien",
@@ -2008,6 +2038,16 @@ let JDownloaderCard = class extends i {
     await this._callService(INTEGRATION_DOMAIN, "clean_finished", {});
     this._showToastMessage(localize(this.hass.language, "action", "clean_finished_success"), "success");
   }
+  async _moveToDownload(packageUuid) {
+    try {
+      await this.hass?.callService(INTEGRATION_DOMAIN, "move_to_download", {
+        package_ids: [packageUuid]
+      });
+      this._showToastMessage(localize(this.hass.language, "action", "move_to_download_success"), "success");
+    } catch {
+      this._showToastMessage(localize(this.hass.language, "add_link", "error_failed"), "error");
+    }
+  }
   async _callService(domain, service, data) {
     try {
       await this.hass?.callService(domain, service, data);
@@ -2403,6 +2443,15 @@ let JDownloaderCard = class extends i {
                 ${pkg.bytesTotal > 0 ? b`<span>${formatBytes(pkg.bytesTotal)}</span>` : ""}
               </div>
             </div>
+            <button class="queue-download-btn"
+              @click=${(e2) => {
+        e2.stopPropagation();
+        this._moveToDownload(pkg.uuid);
+      }}
+              title="${localize(lang, "action", "move_to_download")}"
+              aria-label="${localize(lang, "action", "move_to_download")}">
+              ⬇
+            </button>
             <span class="queue-badge">${localize(lang, "card", "waiting")}</span>
           </div>
           ${isExpanded && links.length > 0 ? b`

@@ -370,6 +370,17 @@ export class JDownloaderCard extends LitElement {
     this._showToastMessage(localize(this.hass!.language, 'action', 'clean_finished_success'), 'success');
   }
 
+  private async _moveToDownload(packageUuid: number): Promise<void> {
+    try {
+      await this.hass?.callService(INTEGRATION_DOMAIN, 'move_to_download', {
+        package_ids: [packageUuid],
+      });
+      this._showToastMessage(localize(this.hass!.language, 'action', 'move_to_download_success'), 'success');
+    } catch {
+      this._showToastMessage(localize(this.hass!.language, 'add_link', 'error_failed'), 'error');
+    }
+  }
+
   private async _callService(domain: string, service: string, data: Record<string, unknown>): Promise<void> {
     try {
       await this.hass?.callService(domain, service, data);
@@ -803,6 +814,12 @@ export class JDownloaderCard extends LitElement {
                 ${pkg.bytesTotal > 0 ? html`<span>${formatBytes(pkg.bytesTotal)}</span>` : ''}
               </div>
             </div>
+            <button class="queue-download-btn"
+              @click=${(e: Event) => { e.stopPropagation(); this._moveToDownload(pkg.uuid); }}
+              title="${localize(lang, 'action', 'move_to_download')}"
+              aria-label="${localize(lang, 'action', 'move_to_download')}">
+              ⬇
+            </button>
             <span class="queue-badge">${localize(lang, 'card', 'waiting')}</span>
           </div>
           ${isExpanded && links.length > 0 ? html`
