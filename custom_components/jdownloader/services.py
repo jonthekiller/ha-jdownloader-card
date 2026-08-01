@@ -132,7 +132,8 @@ def async_setup_services(hass: HomeAssistant) -> None:
         """Pause downloads."""
         coordinator = _get_coordinator(hass)
         try:
-            result = await coordinator._api_call(API_PAUSE, {"value": True})
+            # GET /downloadcontroller/pause?value=true (per API doc)
+            result = await coordinator._api_call(f"{API_PAUSE}?value=true")  # type: ignore[arg-type]
             _LOGGER.info("Paused downloads: %s", result)
         except Exception as err:  # pylint: disable=broad-except
             raise HomeAssistantError(f"Failed to pause downloads: {err}") from err
