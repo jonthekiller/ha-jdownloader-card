@@ -151,58 +151,67 @@ def async_setup_services(hass: HomeAssistant) -> None:
             raise HomeAssistantError(f"Failed to set speed limit: {err}") from err
 
     async def _clean_finished(service_call: ServiceCall) -> None:
-        """Remove finished/failed packages from Download Controller (without deleting files).
+        """Cleanup finished/failed packages from Download Controller and Linkgrabber.
 
-        Queries downloadsV2 for all packages, identifies finished ones,
-        then calls /downloadsV2/cleanup to remove them.
+        Uses cleanup API with empty IDs + selectionType=ALL.
+        Reads API doc: downloadsV2/cleanup works without passing individual UUIDs.
         """
-        from urllib.parse import urlencode
-
         coordinator = _get_coordinator(hass)
+        cleanup_count = 0
 
-        # Query Download Controller packages
+        # Cleanup Download Controller — finished
         try:
-            query_post_data = {
-                "params": [{"uuid": True, "finished": True, "status": True, "enabled": True}],
-                "revision": -1,
-            }
-            result = await coordinator._api_call(API_QUERY_DOWNLOADS_PACKAGES, query_post_data)
-            pkg_list = result.get("data", [])
-            _LOGGER.info("Download controller has %d packages", len(pkg_list))
-        except Exception as err:  # pylint: disable=broad-except
-            _LOGGER.warning("Failed to query download packages: %s", err)
-            pkg_list = []
-
-        # Collect finished package UUIDs
-        finished_uuids: list[int] = []
-        for pkg in pkg_list:
-            uuid = pkg.get("uuid")
-            if uuid is None:
-                continue
-            if pkg.get("finished") or pkg.get("status") == "Finished":
-                finished_uuids.append(uuid)
-
-        if not finished_uuids:
-            _LOGGER.info("No finished packages to clean")
-            return
-
-        _LOGGER.info("Cleaning %d finished packages", len(finished_uuids))
-
-        params = {
-            "linkIds": "",
-            "packageIds": ",".join(str(u) for u in finished_uuids),
-            "action": CLEANUP_ACTION_FINISHED,
-            "mode": CLEANUP_MODE_LINKS_ONLY,
-            "selectionType": "ALL",
-        }
-        url = f"{API_CLEAN_DOWNLOADS}?{urlencode(params)}"
-        _LOGGER.info("Cleanup URL: %s", url)
-
-        try:
+            url = (
+                f"{API_CLEAN_DOWNLOADS}?"
+                "linkIds=&packageIds="
+                "&action=DELETE_FINISHED&mode=REMOVE_LINKS_ONLY&selectionType=ALL"
+            )
             result = await coordinator._api_call(url)  # type: ignore[arg-type]
-            _LOGGER.info("Cleaned %d packages: %s", len(finished_uuids), result)
+            cleanup_count += 1
+            _LOGGER.info("Cleaned finished from downloads: %s", result)
         except Exception as err:  # pylint: disable=broad-except
-            _LOGGER.error("Cleanup failed: %s", err)
+            _LOGGER.warning("Failed to clean finished downloads: %s", err)
+
+        # Cleanup Download Controller — failed
+        try:
+            url = (
+                f"{API_CLEAN_DOWNLOADS}?"
+                "linkIds=&packageIds="
+                "&action=DELETE_FAILED&mode=REMOVE_LINKS_ONLY&selectionType=ALL"
+            )
+            result = await coordinator._api_call(url)  # type: ignore[arg-type]
+            cleanup_count += 1
+            _LOGGER.info("Cleaned failed from downloads: %s", result)
+        except Exception as err:  # pylint: disable=broad-except
+            _LOGGER.warning("Failed to clean failed downloads: %s", err)
+
+        # Cleanup Linkgrabber — finished
+        try:
+            url = (
+                f"{API_CLEAN_LINKGRABBER}?"
+                "linkIds=&packageIds="
+                "&action=DELETE_FINISHED&mode=REMOVE_LINKS_ONLY&selectionType=ALL"
+            )
+            result = await coordinator._api_call(url)  # type: ignore[arg-type]
+            cleanup_count += 1
+            _LOGGER.info("Cleaned finished from linkgrabber: %s", result)
+        except Exception as err:  # pylint: disable=broad-except
+            _LOGGER.warning("Failed to clean finished from linkgrabber: %s", err)
+
+        # Cleanup Linkgrabber — failed
+        try:
+            url = (
+                f"{API_CLEAN_LINKGRABBER}?"
+                "linkIds=&packageIds="
+                "&action=DELETE_FAILED&mode=REMOVE_LINKS_ONLY&selectionType=ALL"
+            )
+            result = await coordinator._api_call(url)  # type: ignore[arg-type]
+            cleanup_count += 1
+            _LOGGER.info("Cleaned failed from linkgrabber: %s", result)
+        except Exception as err:  # pylint: disable=broad-except
+            _LOGGER.warning("Failed to clean failed from linkgrabber: %s", err)
+
+        _LOGGER.info("Cleanup complete: %d operations executed", cleanup_count)
 
     hass.services.async_register(
         DOMAIN, SERVICE_ADD_LINK, _add_link, schema=ADD_LINK_SCHEMA
