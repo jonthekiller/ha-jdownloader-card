@@ -640,24 +640,17 @@ export class JDownloaderCard extends LitElement {
       <div class="controls">
         <button class="control-btn control-btn--success ${this.actionFlash === 'play' ? 'action-flash' : ''}"
           @click=${this._togglePlay}
-          ?disabled=${isRunning}
+          ?disabled=${!isIdle}
           title="${localize(lang, 'action', 'play')}"
           aria-label="${localize(lang, 'action', 'play')}">
           ▶
         </button>
-        <button class="control-btn control-btn--primary ${this.actionFlash === 'pause' ? 'action-flash' : ''}"
-          @click=${this._togglePause}
-          ?disabled=${!isRunning || isPaused}
-          title="${localize(lang, 'action', 'pause')}"
-          aria-label="${localize(lang, 'action', 'pause')}">
-          ❚❚
-        </button>
-        <button class="control-btn control-btn--primary ${this.actionFlash === 'play' ? 'action-flash' : ''}"
-          @click=${this._toggleResume}
-          ?disabled=${!isPaused}
-          title="${localize(lang, 'action', 'resume')}"
-          aria-label="${localize(lang, 'action', 'resume')}">
-          ▶️
+        <button class="control-btn control-btn--primary ${this.actionFlash === (isPaused ? 'play' : 'pause') ? 'action-flash' : ''}"
+          @click=${isPaused ? this._toggleResume : this._togglePause}
+          ?disabled=${isIdle}
+          title="${localize(lang, 'action', isPaused ? 'resume' : 'pause')}"
+          aria-label="${localize(lang, 'action', isPaused ? 'resume' : 'pause')}">
+          ${isPaused ? '▶' : '❚❚'}
         </button>
         <button class="control-btn control-btn--error ${this.actionFlash === 'stop' ? 'action-flash' : ''}"
           @click=${this._toggleStop}
