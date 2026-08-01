@@ -654,54 +654,110 @@ const cardStyles = i$3`
   .status-badge {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px 12px;
+    gap: 8px;
+    padding: 5px 14px;
     border-radius: 1em;
-    background: var(--secondary-background-color, #eee);
     font-size: 0.85rem;
-    font-weight: 500;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    text-transform: capitalize;
   }
 
-  .status-badge.running {
-    background: color-mix(in srgb, var(--jd-success-color) 15%, transparent);
+  /* Default (unknown state) */
+  .status-badge {
+    background: color-mix(in srgb, var(--jd-inactive-color) 12%, transparent);
+    color: var(--jd-inactive-color);
+  }
+
+  /* Online / Downloading — vibrant green with glow */
+  .status-badge.online {
+    background: color-mix(in srgb, var(--jd-success-color) 18%, transparent);
     color: var(--jd-success-color);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--jd-success-color) 25%, transparent);
   }
 
+  /* Extraction — purple/amber */
+  .status-badge.extraction {
+    background: color-mix(in srgb, var(--jd-warning-color) 18%, transparent);
+    color: var(--jd-warning-color);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--jd-warning-color) 25%, transparent);
+  }
+
+  /* Paused — blue */
   .status-badge.paused {
-    background: color-mix(in srgb, var(--jd-primary-color) 15%, transparent);
+    background: color-mix(in srgb, var(--jd-primary-color) 18%, transparent);
     color: var(--jd-primary-color);
   }
 
+  /* Stopped — dim grey */
   .status-badge.stopped {
-    background: color-mix(in srgb, var(--jd-inactive-color) 15%, transparent);
+    background: color-mix(in srgb, var(--jd-inactive-color) 10%, transparent);
     color: var(--jd-inactive-color);
+    opacity: 0.7;
+  }
+
+  /* Idle — muted yellow-green */
+  .status-badge.idle {
+    background: color-mix(in srgb, var(--jd-success-color) 8%, transparent);
+    color: var(--jd-secondary-text);
+  }
+
+  /* Offline — red glow */
+  .status-badge.offline {
+    background: color-mix(in srgb, var(--jd-error-color) 15%, transparent);
+    color: var(--jd-error-color);
+    box-shadow: 0 0 6px color-mix(in srgb, var(--jd-error-color) 20%, transparent);
   }
 
   .status-dot {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    animation: pulse 2s infinite;
+    flex-shrink: 0;
   }
 
-  .status-dot.running {
+  /* Default dot */
+  .status-dot {
+    background: var(--jd-inactive-color);
+    animation: none;
+  }
+
+  /* Online — pulsing green dot */
+  .status-dot.online {
     background: var(--jd-success-color);
+    box-shadow: 0 0 6px var(--jd-success-color);
+    animation: pulse-glow 1.5s ease-in-out infinite;
   }
 
+  /* Extraction — pulsing amber */
+  .status-dot.extraction {
+    background: var(--jd-warning-color);
+    box-shadow: 0 0 6px var(--jd-warning-color);
+    animation: pulse-glow 1.5s ease-in-out infinite;
+  }
+
+  /* Paused — static blue */
   .status-dot.paused {
     background: var(--jd-primary-color);
     animation: none;
   }
 
+  /* Stopped/Idle — dim */
   .status-dot.stopped,
   .status-dot.idle {
     background: var(--jd-inactive-color);
     animation: none;
   }
 
-  @keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.4; }
+  /* Offline — pulsing red */
+  .status-dot.offline {
+    background: var(--jd-error-color);
+    animation: pulse-glow 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse-glow {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.75); }
   }
 
   .stats {
@@ -1935,6 +1991,25 @@ let JDownloaderCard = class extends i {
     if (!attrs.connected) return "offline";
     return attrs.state ?? "IDLE";
   }
+  /**
+   * Normalize JDownloader API status (ONLINE, IDLE, EXTRACTION, STOPPED_STATE, etc.)
+   * to CSS-safe lowercase class names used by translations and styles.
+   */
+  _getStatusClass(apiStatus) {
+    switch (apiStatus) {
+      case "ONLINE":
+        return "online";
+      case "IDLE":
+        return "idle";
+      case "EXTRACTION":
+        return "extraction";
+      case "STOPPED_STATE":
+        return "stopped";
+      default:
+        if (apiStatus.toLowerCase() === "offline") return "offline";
+        return apiStatus.toLowerCase();
+    }
+  }
   _isConnected() {
     const state2 = this._getStatusEntity();
     if (!state2) return false;
@@ -2179,13 +2254,13 @@ let JDownloaderCard = class extends i {
   _renderToolbar(lang, status) {
     const speed = this._getSpeed();
     const stats = this._getTotalStats();
-    const isIdle = status === "IDLE" || status === "offline";
+    const statusClass = this._getStatusClass(status);
     return b`
       <div class="toolbar">
         <div class="toolbar-left">
-          <div class="status-badge ${isIdle ? "idle" : status}">
-            <span class="status-dot ${isIdle ? "idle" : status}"></span>
-            <span>${localize(lang, "status", isIdle ? "idle" : status.toLowerCase())}</span>
+          <div class="status-badge ${statusClass}">
+            <span class="status-dot ${statusClass}"></span>
+            <span>${localize(lang, "status", statusClass)}</span>
           </div>
 
           ${!this.config.hide_speed && stats.totalBytes > 0 && speed > 0 ? b`

@@ -230,6 +230,26 @@ export class JDownloaderCard extends LitElement {
     return (attrs.state as string) ?? 'IDLE';
   }
 
+  /**
+   * Normalize JDownloader API status (ONLINE, IDLE, EXTRACTION, STOPPED_STATE, etc.)
+   * to CSS-safe lowercase class names used by translations and styles.
+   */
+  private _getStatusClass(apiStatus: string): string {
+    switch (apiStatus) {
+      case 'ONLINE':
+        return 'online';
+      case 'IDLE':
+        return 'idle';
+      case 'EXTRACTION':
+        return 'extraction';
+      case 'STOPPED_STATE':
+        return 'stopped';
+      default:
+        if (apiStatus.toLowerCase() === 'offline') return 'offline';
+        return apiStatus.toLowerCase();
+    }
+  }
+
   private _isConnected(): boolean {
     const state = this._getStatusEntity();
     if (!state) return false;
@@ -537,14 +557,14 @@ export class JDownloaderCard extends LitElement {
   private _renderToolbar(lang: string, status: string): TemplateResult {
     const speed = this._getSpeed();
     const stats = this._getTotalStats();
-    const isIdle = status === 'IDLE' || status === 'offline';
+    const statusClass = this._getStatusClass(status);
 
     return html`
       <div class="toolbar">
         <div class="toolbar-left">
-          <div class="status-badge ${isIdle ? 'idle' : status}">
-            <span class="status-dot ${isIdle ? 'idle' : status}"></span>
-            <span>${localize(lang, 'status', isIdle ? 'idle' : status.toLowerCase())}</span>
+          <div class="status-badge ${statusClass}">
+            <span class="status-dot ${statusClass}"></span>
+            <span>${localize(lang, 'status', statusClass)}</span>
           </div>
 
           ${!this.config.hide_speed && stats.totalBytes > 0 && speed > 0 ? html`
