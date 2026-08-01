@@ -88,6 +88,8 @@ export class JDownloaderCard extends LitElement {
 
   @state() private toastType: 'success' | 'error' = 'success';
 
+  @state() private actionFlash: 'play' | 'pause' | 'stop' | null = null;
+
   private _refreshIntervalId?: number;
 
   // ─── Add link form state ───────────────────────────────────────────────
@@ -375,15 +377,33 @@ export class JDownloaderCard extends LitElement {
   // ─── Actions (new integration services) ────────────────────────────────
 
   private async _togglePlay(): Promise<void> {
-    await this._callService(INTEGRATION_DOMAIN, 'start', {});
+    this.actionFlash = 'play';
+    try {
+      await this._callService(INTEGRATION_DOMAIN, 'start', {});
+      this._showToastMessage(localize(this.hass!.language, 'action', 'start_success'), 'success');
+    } finally {
+      setTimeout(() => { this.actionFlash = null; }, 500);
+    }
   }
 
   private async _togglePause(): Promise<void> {
-    await this._callService(INTEGRATION_DOMAIN, 'pause', {});
+    this.actionFlash = 'pause';
+    try {
+      await this._callService(INTEGRATION_DOMAIN, 'pause', {});
+      this._showToastMessage(localize(this.hass!.language, 'action', 'pause_success'), 'success');
+    } finally {
+      setTimeout(() => { this.actionFlash = null; }, 500);
+    }
   }
 
   private async _toggleStop(): Promise<void> {
-    await this._callService(INTEGRATION_DOMAIN, 'stop', {});
+    this.actionFlash = 'stop';
+    try {
+      await this._callService(INTEGRATION_DOMAIN, 'stop', {});
+      this._showToastMessage(localize(this.hass!.language, 'action', 'stop_success'), 'success');
+    } finally {
+      setTimeout(() => { this.actionFlash = null; }, 500);
+    }
   }
 
   private async _cleanFinished(): Promise<void> {
@@ -599,21 +619,21 @@ export class JDownloaderCard extends LitElement {
 
     return html`
       <div class="controls">
-        <button class="control-btn control-btn--success"
+        <button class="control-btn control-btn--success ${this.actionFlash === 'play' ? 'action-flash' : ''}"
           @click=${this._togglePlay}
           ?disabled=${isRunning}
           title="${localize(lang, 'action', 'play')}"
           aria-label="${localize(lang, 'action', 'play')}">
           ▶
         </button>
-        <button class="control-btn control-btn--primary"
+        <button class="control-btn control-btn--primary ${this.actionFlash === 'pause' ? 'action-flash' : ''}"
           @click=${this._togglePause}
           ?disabled=${!isRunning}
           title="${localize(lang, 'action', 'pause')}"
           aria-label="${localize(lang, 'action', 'pause')}">
           ❚❚
         </button>
-        <button class="control-btn control-btn--error"
+        <button class="control-btn control-btn--error ${this.actionFlash === 'stop' ? 'action-flash' : ''}"
           @click=${this._toggleStop}
           ?disabled=${isIdle}
           title="${localize(lang, 'action', 'stop')}"

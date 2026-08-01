@@ -242,6 +242,47 @@ export const cardStyles = css`
       background: color-mix(in srgb, var(--jd-text-color) 8%, transparent);
   }
 
+  /* Action flash — immediate visual feedback on button click */
+  .control-btn.action-flash {
+    animation: btn-flash 0.5s ease-out;
+  }
+
+  .control-btn--success.action-flash {
+    animation: btn-flash-green 0.5s ease-out;
+  }
+
+  .control-btn--primary.action-flash {
+    animation: btn-flash-blue 0.5s ease-out;
+  }
+
+  .control-btn--error.action-flash {
+    animation: btn-flash-red 0.5s ease-out;
+  }
+
+  @keyframes btn-flash {
+    0% { transform: scale(1); }
+    25% { transform: scale(1.3); }
+    100% { transform: scale(1); }
+  }
+
+  @keyframes btn-flash-green {
+    0% { transform: scale(1); background: transparent; }
+    25% { transform: scale(1.3); background: color-mix(in srgb, var(--jd-success-color) 40%, transparent); }
+    100% { transform: scale(1); background: transparent; }
+  }
+
+  @keyframes btn-flash-blue {
+    0% { transform: scale(1); background: transparent; }
+    25% { transform: scale(1.3); background: color-mix(in srgb, var(--jd-primary-color) 40%, transparent); }
+    100% { transform: scale(1); background: transparent; }
+  }
+
+  @keyframes btn-flash-red {
+    0% { transform: scale(1); background: transparent; }
+    25% { transform: scale(1.3); background: color-mix(in srgb, var(--jd-error-color) 40%, transparent); }
+    100% { transform: scale(1); background: transparent; }
+  }
+
   .control-btn--success {
     color: var(--jd-success-color);
   }

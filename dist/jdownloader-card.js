@@ -812,6 +812,47 @@ const cardStyles = i$3`
       background: color-mix(in srgb, var(--jd-text-color) 8%, transparent);
   }
 
+  /* Action flash — immediate visual feedback on button click */
+  .control-btn.action-flash {
+    animation: btn-flash 0.5s ease-out;
+  }
+
+  .control-btn--success.action-flash {
+    animation: btn-flash-green 0.5s ease-out;
+  }
+
+  .control-btn--primary.action-flash {
+    animation: btn-flash-blue 0.5s ease-out;
+  }
+
+  .control-btn--error.action-flash {
+    animation: btn-flash-red 0.5s ease-out;
+  }
+
+  @keyframes btn-flash {
+    0% { transform: scale(1); }
+    25% { transform: scale(1.3); }
+    100% { transform: scale(1); }
+  }
+
+  @keyframes btn-flash-green {
+    0% { transform: scale(1); background: transparent; }
+    25% { transform: scale(1.3); background: color-mix(in srgb, var(--jd-success-color) 40%, transparent); }
+    100% { transform: scale(1); background: transparent; }
+  }
+
+  @keyframes btn-flash-blue {
+    0% { transform: scale(1); background: transparent; }
+    25% { transform: scale(1.3); background: color-mix(in srgb, var(--jd-primary-color) 40%, transparent); }
+    100% { transform: scale(1); background: transparent; }
+  }
+
+  @keyframes btn-flash-red {
+    0% { transform: scale(1); background: transparent; }
+    25% { transform: scale(1.3); background: color-mix(in srgb, var(--jd-error-color) 40%, transparent); }
+    100% { transform: scale(1); background: transparent; }
+  }
+
   .control-btn--success {
     color: var(--jd-success-color);
   }
@@ -1526,6 +1567,9 @@ const translations = {
       play: "Start downloads",
       pause: "Pause downloads",
       stop: "Stop downloads",
+      start_success: "Downloads started",
+      pause_success: "Downloads paused",
+      stop_success: "Downloads stopped",
       clean_finished: "Clean finished links",
       clean_finished_success: "Finished links removed from Linkgrabber",
       move_to_download: "Move to Download List",
@@ -1612,6 +1656,9 @@ const translations = {
       play: "Démarrer",
       pause: "Pause",
       stop: "Arrêter",
+      start_success: "Téléchargements démarrés",
+      pause_success: "Téléchargements en pause",
+      stop_success: "Téléchargements arrêtés",
       clean_finished: "Nettoyer liens terminés",
       clean_finished_success: "Liens terminés retirés du Linkgrabber",
       move_to_download: "Passer en téléchargement",
@@ -1871,6 +1918,7 @@ let JDownloaderCard = class extends i {
     this.showToast = false;
     this.toastMessage = "";
     this.toastType = "success";
+    this.actionFlash = null;
     this._linkInput = "";
     this._destinationFolder = "";
     this._packageName = "";
@@ -2102,13 +2150,37 @@ let JDownloaderCard = class extends i {
   }
   // ─── Actions (new integration services) ────────────────────────────────
   async _togglePlay() {
-    await this._callService(INTEGRATION_DOMAIN, "start", {});
+    this.actionFlash = "play";
+    try {
+      await this._callService(INTEGRATION_DOMAIN, "start", {});
+      this._showToastMessage(localize(this.hass.language, "action", "start_success"), "success");
+    } finally {
+      setTimeout(() => {
+        this.actionFlash = null;
+      }, 500);
+    }
   }
   async _togglePause() {
-    await this._callService(INTEGRATION_DOMAIN, "pause", {});
+    this.actionFlash = "pause";
+    try {
+      await this._callService(INTEGRATION_DOMAIN, "pause", {});
+      this._showToastMessage(localize(this.hass.language, "action", "pause_success"), "success");
+    } finally {
+      setTimeout(() => {
+        this.actionFlash = null;
+      }, 500);
+    }
   }
   async _toggleStop() {
-    await this._callService(INTEGRATION_DOMAIN, "stop", {});
+    this.actionFlash = "stop";
+    try {
+      await this._callService(INTEGRATION_DOMAIN, "stop", {});
+      this._showToastMessage(localize(this.hass.language, "action", "stop_success"), "success");
+    } finally {
+      setTimeout(() => {
+        this.actionFlash = null;
+      }, 500);
+    }
   }
   async _cleanFinished() {
     await this._callService(INTEGRATION_DOMAIN, "clean_finished", {});
@@ -2291,21 +2363,21 @@ let JDownloaderCard = class extends i {
     const isIdle = status === "IDLE" || status === "offline" || status === "idle";
     return b`
       <div class="controls">
-        <button class="control-btn control-btn--success"
+        <button class="control-btn control-btn--success ${this.actionFlash === "play" ? "action-flash" : ""}"
           @click=${this._togglePlay}
           ?disabled=${isRunning}
           title="${localize(lang, "action", "play")}"
           aria-label="${localize(lang, "action", "play")}">
           ▶
         </button>
-        <button class="control-btn control-btn--primary"
+        <button class="control-btn control-btn--primary ${this.actionFlash === "pause" ? "action-flash" : ""}"
           @click=${this._togglePause}
           ?disabled=${!isRunning}
           title="${localize(lang, "action", "pause")}"
           aria-label="${localize(lang, "action", "pause")}">
           ❚❚
         </button>
-        <button class="control-btn control-btn--error"
+        <button class="control-btn control-btn--error ${this.actionFlash === "stop" ? "action-flash" : ""}"
           @click=${this._toggleStop}
           ?disabled=${isIdle}
           title="${localize(lang, "action", "stop")}"
@@ -2629,6 +2701,9 @@ __decorateClass([
 __decorateClass([
   r()
 ], JDownloaderCard.prototype, "toastType", 2);
+__decorateClass([
+  r()
+], JDownloaderCard.prototype, "actionFlash", 2);
 JDownloaderCard = __decorateClass([
   t(CARD_NAME)
 ], JDownloaderCard);
