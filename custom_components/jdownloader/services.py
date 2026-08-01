@@ -166,6 +166,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             }
             result = await coordinator._api_call(API_QUERY_LINKGRABBER_PACKAGES, query_post_data)
             pkg_list = result.get("data", [])
+            _LOGGER.info("Linkgrabber has %d packages", len(pkg_list))
         except Exception as err:  # pylint: disable=broad-except
             _LOGGER.warning("Failed to query linkgrabber packages: %s", err)
             pkg_list = []
@@ -182,6 +183,8 @@ def async_setup_services(hass: HomeAssistant) -> None:
             elif not pkg.get("enabled", True) or pkg.get("status") in ("offline", "skipped"):
                 failed_uuids.append(uuid)
 
+        _LOGGER.info("Found %d finished, %d failed to clean", len(finished_uuids), len(failed_uuids))
+
         # Call cleanup via GET with query params
         # Format: /linkgrabberv2/cleanup?linkIds=1,2,3&packageIds=4,5&action=X&mode=Y&selectionType=Z
         cleanup_count = 0
@@ -197,43 +200,31 @@ def async_setup_services(hass: HomeAssistant) -> None:
             }
             return f"{API_CLEAN_LINKGRABBER}?{urlencode(params)}"
 
+        async def _do_cleanup(action: str, uuids: list[int]) -> int:
+            """Perform cleanup call, returns count cleaned."""
+            url = _build_cleanup_url(action, uuids)
+            _LOGGER.info("Cleanup URL: %s", url)
+            try:
+                result = await coordinator._api_call(url)  # type: ignore[arg-type]
+                _LOGGER.info("Cleanup %s result: %s", action, result)
+                return len(uuids) if uuids else 1
+            except Exception as err:  # pylint: disable=broad-except
+                _LOGGER.error("Cleanup %s failed: %s", action, err, exc_info=True)
+                return 0
+
         # Clean finished
         if finished_uuids:
-            try:
-                url = _build_cleanup_url(CLEANUP_ACTION_FINISHED, finished_uuids)
-                result = await coordinator._api_call(url)  # type: ignore[arg-type]
-                cleanup_count += len(finished_uuids)
-                _LOGGER.info("Cleaned %d finished packages: %s", len(finished_uuids), result)
-            except Exception as err:  # pylint: disable=broad-except
-                _LOGGER.warning("Failed to clean finished packages: %s", err)
+            cleanup_count += await _do_cleanup(CLEANUP_ACTION_FINISHED, finished_uuids)
         else:
             # No UUIDs — clean all finished via empty params
-            try:
-                url = _build_cleanup_url(CLEANUP_ACTION_FINISHED, [])
-                result = await coordinator._api_call(url)  # type: ignore[arg-type]
-                _LOGGER.info("Cleaned all finished packages: %s", result)
-                cleanup_count += 1
-            except Exception as err:  # pylint: disable=broad-except
-                _LOGGER.warning("Failed to clean finished packages: %s", err)
+            cleanup_count += await _do_cleanup(CLEANUP_ACTION_FINISHED, [])
 
         # Clean failed/offline
         if failed_uuids:
-            try:
-                url = _build_cleanup_url(CLEANUP_ACTION_FAILED, failed_uuids)
-                result = await coordinator._api_call(url)  # type: ignore[arg-type]
-                cleanup_count += len(failed_uuids)
-                _LOGGER.info("Cleaned %d failed packages: %s", len(failed_uuids), result)
-            except Exception as err:  # pylint: disable=broad-except
-                _LOGGER.warning("Failed to clean failed packages: %s", err)
+            cleanup_count += await _do_cleanup(CLEANUP_ACTION_FAILED, failed_uuids)
         else:
             # No UUIDs — clean all failed via empty params
-            try:
-                url = _build_cleanup_url(CLEANUP_ACTION_FAILED, [])
-                result = await coordinator._api_call(url)  # type: ignore[arg-type]
-                _LOGGER.info("Cleaned all failed packages: %s", result)
-                cleanup_count += 1
-            except Exception as err:  # pylint: disable=broad-except
-                _LOGGER.warning("Failed to clean failed packages: %s", err)
+            cleanup_count += await _do_cleanup(CLEANUP_ACTION_FAILED, [])
 
         if cleanup_count > 0:
             _LOGGER.info("Total cleaned operations: %d", cleanup_count)
