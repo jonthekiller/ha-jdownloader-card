@@ -4,16 +4,19 @@ A custom Lovelace card for managing your [JDownloader 2](https://jdownloader.org
 
 ## Features
 
-- **Status overview**: Real-time download status (IDLE, ONLINE, paused)
+- **Status overview**: Real-time download status with normalized states (IDLE, RUNNING/ONLINE, PAUSED, EXTRACTION, STOPPED_STATE, offline)
 - **Speed & ETA**: Current download speed and estimated time remaining
 - **Add links**: Add download links with configurable options:
   - Multiple links at once (one per line)
   - **Destination folder** with autocomplete from recent folders and current downloads
   - Package name, priority, autostart
-- **Download controls**: Start, pause, stop
+- **Download controls**: Play, pause/resume (single toggle button: ❚❚ when running, ▶ when paused/stopped), stop
+  - Visual feedback (toast + button flash) on every control click
 - **Per-package details**: Expand packages to see individual file progress
+- **Linkgrabber queue**: Visual queue section (WAITING badge, reduced opacity), expandable individual links, and a **Move to Download List** button (`⬇`) per package
 - **Recent folders**: Automatically remembers your last used download folders
 - **Auto-refresh**: Configurable via integration settings
+- **Compact mode**: Minimal version of the card
 - **Mushroom-inspired design**: Clean, theme-aware UI
 - **i18n**: English and French translations
 
@@ -56,9 +59,9 @@ Go to **Settings** → **Devices & Services** → **Add Integration** → search
 |-------|-------|
 | Name | `JDownloader` |
 | API URL | `http://192.168.1.181:3128` (or your JD IP) |
-| Refresh Interval | `30` seconds |
+| Refresh Interval | `5` seconds (integration default) |
 
-This creates 4 sensors:
+This creates 5 sensors:
 
 | Sensor | Description |
 |--------|-------------|
@@ -66,6 +69,7 @@ This creates 4 sensors:
 | `sensor.jdownloader_download_speed` | Download speed in bytes/s |
 | `sensor.jdownloader_packages` | Package list with progress, folder, speed |
 | `sensor.jdownloader_downloads` | Individual link details |
+| `sensor.jdownloader_linkgrabber` | Linkgrabber queue (packages + individual links) |
 
 ### 3. Lovelace Card
 
@@ -91,6 +95,7 @@ entity_status: sensor.jdownloader_status
 entity_speed: sensor.jdownloader_download_speed
 entity_packages: sensor.jdownloader_packages
 entity_downloads: sensor.jdownloader_downloads
+entity_linkgrabber: sensor.jdownloader_linkgrabber
 # Display options
 autostart: true
 show_finished: true
@@ -101,6 +106,9 @@ hide_controls: false
 hide_add_link: false
 hide_speed: false
 hide_eta: false
+hide_progress: false
+refresh_interval: 30
+max_folder_suggestions: 15
 ```
 
 ### Configuration Options
@@ -112,29 +120,34 @@ hide_eta: false
 | `entity_speed` | string | `sensor.jdownloader_download_speed` | Speed sensor |
 | `entity_packages` | string | `sensor.jdownloader_packages` | Packages sensor |
 | `entity_downloads` | string | `sensor.jdownloader_downloads` | Downloads sensor |
-| `refresh_interval` | number | `30` | Refresh interval in seconds |
+| `entity_linkgrabber` | string | `sensor.jdownloader_linkgrabber` | Linkgrabber sensor |
+| `refresh_interval` | number | `30` | Card refresh interval in seconds |
 | `show_finished` | boolean | `true` | Show finished downloads |
 | `autostart` | boolean | `true` | Auto-start when adding links |
 | `default_download_path` | string | - | Pre-fill destination folder |
-| `compact_mode` | boolean | `false` | Reduce card height |
+| `compact_mode` | boolean | `false` | Reduce card height / hide non-essential sections |
 | `hide_title` | boolean | `false` | Hide card title |
-| `hide_controls` | boolean | `false` | Hide play/pause/stop |
-| `hide_add_link` | boolean | `false` | Hide add link section |
+| `hide_controls` | boolean | `false` | Hide play/pause/stop controls |
+| `hide_add_link` | boolean | `false` | Hide add-link section |
 | `hide_speed` | boolean | `false` | Hide speed display |
 | `hide_eta` | boolean | `false` | Hide ETA display |
+| `hide_progress` | boolean | `false` | Hide progress bars |
+| `max_folder_suggestions` | number | `15` | Max folder autocomplete suggestions |
 
 ## Services
 
-The integration provides 6 services:
+The integration provides 8 services:
 
-| Service | Description | Fields |
-|---------|-------------|--------|
-| `jdownloader.add_link` | Add download links | `links`, `destination_folder`, `package_name`, `autostart`, `priority` |
-| `jdownloader.start` | Start all downloads | — |
-| `jdownloader.stop` | Stop all downloads | — |
-| `jdownloader.pause` | Pause downloads | — |
-| `jdownloader.resume` | Resume downloads | — |
-| `jdownloader.speed_limit` | Set speed limit | `speed_limit_kb` (0 = unlimited) |
+| Service | Endpoint | Description |
+|---------|----------|-------------|
+| `jdownloader.add_link` | `POST /linkgrabberv2/addLinks` | Add download links (AddLinksQuery) |
+| `jdownloader.start` | linkgrabber move + `POST /downloadcontroller/start` | Move linkgrabber packages to download list, then start |
+| `jdownloader.stop` | `POST /downloadcontroller/stop` | Stop all downloads |
+| `jdownloader.pause` | `GET /downloadcontroller/pause?value=true` | Pause downloads |
+| `jdownloader.resume` | `GET /downloadcontroller/pause?value=false` | Resume paused downloads |
+| `jdownloader.speed_limit` | `POST /downloadcontroller/setDownloadLimit` | Set speed limit (`limit` in bytes) |
+| `jdownloader.clean_finished` | `GET /downloadsV2/cleanup` + `GET /linkgrabberv2/cleanup` | Remove finished/failed links (links only, keeps files) |
+| `jdownloader.move_to_download` | `GET /linkgrabberv2/moveToDownloadlist` | Move linkgrabber packages to the download list |
 
 ### Example: Add link via automation
 
@@ -149,51 +162,63 @@ data:
   priority: default
 ```
 
-## JDownloader Deprecated API
+### Example: Pause/Resume
 
-The local API (port 3128) used by this integration:
+```yaml
+# Pause
+service: jdownloader.pause
+data: {}
 
-| Endpoint | Purpose |
-|----------|---------|
-| `/device/ping` | Check connectivity |
-| `/toolbar/getStatus` | Overall status (running, counts, sizes) |
-| `/downloadcontroller/getSpeedInBps` | Current download speed |
-| `/downloadsV2/queryPackages` | Package list with progress |
-| `/downloadsV2/queryLinks` | Individual link details |
-| `/linkgrabberv2/addLinks` | Add new download links |
-| `/downloadcontroller/resume` | Start downloads |
-| `/downloadcontroller/pause` | Pause downloads |
-| `/downloadcontroller/stop` | Stop downloads |
-| `/downloadcontroller/setDownloadLimit` | Set speed limit |
-
-> [!WARNING]
-> The deprecated API has **no authentication** and **no encryption**. Only expose it on your local network.
-
-## Development
-
-```bash
-npm install
-npm run build     # Build to dist/
-npm run start     # Watch mode
+# Resume
+service: jdownloader.resume
+data: {}
 ```
 
-### Deploy to Home Assistant
+### Example: Clean finished links
 
-```bash
-# Card
-scp dist/jdownloader-card.js hassio@<ha-ip>:/config/www/community/ha-jdownloader-card/
-
-# Integration
-scp -r custom_components/jdownloader/ hassio@<ha-ip>:/config/custom_components/jdownloader/
+```yaml
+service: jdownloader.clean_finished
+data: {}
 ```
 
-## Git Remote
+### Example: Move linkgrabber packages to download list
 
+```yaml
+service: jdownloader.move_to_download
+data:
+  package_ids:
+    - 1234567890
 ```
-git@jonthekiller.synology.me:jonthekiller/ha-jdownloader-card.git
-Port: 2222
-Key: ~/.ssh/id_ed25519
-```
+
+## API Endpoints Used
+
+The local deprecated API (port 3128) used by this integration:
+
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `/device/ping` | GET | Connectivity check |
+| `/toolbar/getStatus` | GET | Global status (running, counts, sizes) |
+| `/downloadcontroller/getSpeedInBps` | GET | Current download speed |
+| `/downloadcontroller/getCurrentState` | GET | Download state |
+| `/downloadsV2/queryPackages` | POST | Query download packages |
+| `/downloadsV2/queryLinks` | POST | Query individual download links |
+| `/downloadsV2/cleanup` | GET | Cleanup downloads (DELETE_FINISHED / DELETE_FAILED) |
+| `/linkgrabberv2/queryPackages` | POST | Query linkgrabber packages |
+| `/linkgrabberv2/queryLinks` | POST | Query linkgrabber individual links |
+| `/linkgrabberv2/addLinks` | POST | Add links (AddLinksQuery) |
+| `/linkgrabberv2/cleanup` | GET | Cleanup linkgrabber (finished/failed) |
+| `/linkgrabberv2/moveToDownloadlist` | GET | Move linkgrabber → download list |
+| `/downloadcontroller/start` | POST | Start downloads |
+| `/downloadcontroller/pause` | GET | Pause (`?value=true`) / resume (`?value=false`) |
+| `/downloadcontroller/stop` | POST | Stop downloads |
+| `/downloadcontroller/setDownloadLimit` | POST | Set speed limit (`limit` in bytes) |
+| `/linkcollector/getDownloadFolderHistorySelectionBase` | GET | Download folder history (autocomplete) |
+
+## Card Behavior Notes
+
+- **Status normalization**: the API returns `RUNNING`, `PAUSED`, `PAUSED_STATE`, `STOPPED_STATE`, `EXTRACTION`, etc. The card maps these to coherent CSS classes/badges.
+- **Single pause/resume toggle**: one button that shows ❚❚ when running and ▶ when paused/stopped.
+- **Control feedback**: every control click shows a toast and flashes the button (green/blue/red).
 
 ## License
 

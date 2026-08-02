@@ -634,7 +634,10 @@ export class JDownloaderCard extends LitElement {
   private _renderControls(lang: string, status: string): TemplateResult {
     const isRunning = status === 'ONLINE' || status === 'RUNNING' || status === 'running';
     const isPaused = status === 'PAUSED' || status === 'PAUSED_STATE' || status.toLowerCase().includes('pause');
+    const isStopped = status === 'STOPPED_STATE';
     const isIdle = status === 'IDLE' || status === 'offline' || status === 'idle';
+
+    const needsResumeOrStart = isPaused || isStopped;
 
     return html`
       <div class="controls">
@@ -645,12 +648,12 @@ export class JDownloaderCard extends LitElement {
           aria-label="${localize(lang, 'action', 'play')}">
           ▶
         </button>
-        <button class="control-btn control-btn--primary ${this.actionFlash === (isPaused ? 'play' : 'pause') ? 'action-flash' : ''}"
-          @click=${isPaused ? this._toggleResume : this._togglePause}
+        <button class="control-btn control-btn--primary ${this.actionFlash === (needsResumeOrStart ? 'play' : 'pause') ? 'action-flash' : ''}"
+          @click=${needsResumeOrStart ? (isPaused ? this._toggleResume : this._togglePlay) : this._togglePause}
           ?disabled=${isIdle}
-          title="${localize(lang, 'action', isPaused ? 'resume' : 'pause')}"
-          aria-label="${localize(lang, 'action', isPaused ? 'resume' : 'pause')}">
-          ${isPaused ? '▶' : '❚❚'}
+          title="${localize(lang, 'action', needsResumeOrStart ? 'resume' : 'pause')}"
+          aria-label="${localize(lang, 'action', needsResumeOrStart ? 'resume' : 'pause')}">
+          ${needsResumeOrStart ? '▶' : '❚❚'}
         </button>
         <button class="control-btn control-btn--error ${this.actionFlash === 'stop' ? 'action-flash' : ''}"
           @click=${this._toggleStop}

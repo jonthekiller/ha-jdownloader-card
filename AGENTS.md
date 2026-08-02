@@ -55,9 +55,11 @@ Browser (Card TypeScript) ←→ Home Assistant ←→ Python Integration ←→
 | `/downloadsV2/cleanup` | POST+GET | `{"packageIds": [long], "action": "DELETE_FINISHED", "mode": "REMOVE_LINKS_ONLY", "selectionType": "ALL"}` | Clean downloads |
 | `/linkgrabberv2/addLinks` | POST | `{"links": "URL", "destinationFolder": str, ...}` | Ajouter liens |
 | `/linkgrabberv2/queryPackages` | POST | `{"params": [{"uuid": true, "finished": true, ...}], "revision": -1}` | Paquets linkgrabber |
-| `/linkgrabberv2/cleanup` | POST+GET | `{"packageIds": [long], "action": "DELETE_FINISHED", "mode": "REMOVE_LINKS_ONLY", "selectionType": "ALL"}` | Clean linkgrabber |
+| `/linkgrabberv2/cleanup` | GET | `{"action": "DELETE_FINISHED"/"DELETE_FAILED", "mode": "REMOVE_LINKS_ONLY", "selectionType": "ALL"}` | Clean linkgrabber |
+| `/linkgrabberv2/queryLinks` | POST | `{"params": [...], "revision": -1}` | Liens linkgrabber |
+| `/linkgrabberv2/moveToDownloadlist` | GET | `linkIds=%5B%5D&packageIds=[uuid,...]` | Déplacer linkgrabber → downloads |
 | `/downloadcontroller/start` | POST | — | Démarrer |
-| `/downloadcontroller/pause` | POST | `{"value": true}` | Pause |
+| `/downloadcontroller/pause` | GET | `?value=true` / `?value=false` | Pause / reprendre |
 | `/downloadcontroller/stop` | POST | — | Arrêter |
 | `/downloadcontroller/setDownloadLimit` | POST | `{"limit": bytes}` | Limiter vitesse |
 | `/linkcollector/getDownloadFolderHistorySelectionBase` | GET | — | Historique dossiers |
@@ -94,18 +96,20 @@ Browser (Card TypeScript) ←→ Home Assistant ←→ Python Integration ←→
 | `sensor.jdownloader_download_speed` | Vitesse en B/s | speed_bps, speed_mbps |
 | `sensor.jdownloader_packages` | Liste paquets | packages[], total_bytes, loaded_bytes |
 | `sensor.jdownloader_downloads` | Liste liens | links[], total_links, active_links |
+| `sensor.jdownloader_linkgrabber` | File Linkgrabber | packages[], links[], total_packages, total_links |
 
 ## Services (domain: `jdownloader`)
 
 | Service | Endpoint API | Description |
 |---------|-------------|-------------|
 | `jdownloader.add_link` | `/linkgrabberv2/addLinks` | Ajouter liens |
-| `jdownloader.clean_finished` | `/linkgrabberv2/cleanup` | Retirer liens finis/failed du Linkgrabber (sans supprimer fichiers) |
-| `jdownloader.start` | `/downloadcontroller/start` | Démarrer |
+| `jdownloader.clean_finished` | `/downloadsV2/cleanup` + `/linkgrabberv2/cleanup` | Retirer liens finis/failed (sans supprimer fichiers) |
+| `jdownloader.start` | move linkgrabber → downloads + `/downloadcontroller/start` | Déplacer la file Linkgrabber puis démarrer |
 | `jdownloader.stop` | `/downloadcontroller/stop` | Arrêter |
-| `jdownloader.pause` | `/downloadcontroller/pause` | Pause |
-| `jdownloader.resume` | `/downloadcontroller/start` | Reprendre |
+| `jdownloader.pause` | `/downloadcontroller/pause?value=true` | Pause |
+| `jdownloader.resume` | `/downloadcontroller/pause?value=false` | Reprendre |
 | `jdownloader.speed_limit` | `/downloadcontroller/setDownloadLimit` | Limiter vitesse |
+| `jdownloader.move_to_download` | `/linkgrabberv2/moveToDownloadlist` | Déplacer paquets Linkgrabber → downloads |
 
 ## Stack
 
@@ -125,8 +129,8 @@ ha-jdownloader-card/
 │   ├── config_flow.py
 │   ├── const.py                       # Constantes, endpoints, enums
 │   ├── coordinator.py                 # DataUpdateCoordinator (polling)
-│   ├── sensor.py                      # 4 sensors
-│   ├── services.py                    # 7 services
+│   ├── sensor.py                      # 5 sensors
+│   ├── services.py                    # 8 services
 │   ├── services.yaml                  # Description services HA
 │   └── strings.json                   # Traductions config/services
 ├── src/                               # Carte Lovelace TypeScript

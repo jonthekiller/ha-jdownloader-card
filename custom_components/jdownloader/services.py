@@ -14,6 +14,7 @@ from .const import (
     API_CLEAN_DOWNLOADS,
     API_MOVE_TO_DOWNLOAD_LIST,
     API_QUERY_DOWNLOADS_PACKAGES,
+    API_QUERY_LINKGRABBER_PACKAGES,
     API_SET_DOWNLOAD_LIMIT,
     API_START,
     API_STOP,
@@ -111,9 +112,37 @@ def async_setup_services(hass: HomeAssistant) -> None:
             raise HomeAssistantError(f"Failed to add links: {err}") from err
 
     async def _start(service_call: ServiceCall) -> None:
-        """Start downloads."""
+        """Start downloads.
+
+        Moves any linkgrabber packages to the download list first,
+        then starts the download controller.
+        /downloadcontroller/start alone only sets RUNNING state
+        but does NOT move packages from linkgrabber.
+        """
         coordinator = _get_coordinator(hass)
         try:
+            # Step 1: query linkgrabber packages and move them to download list
+            lg_query = {
+                "params": [{"uuid": True, "finished": True}],
+                "revision": -1,
+            }
+            lg_result = await coordinator._api_call(API_QUERY_LINKGRABBER_PACKAGES, lg_query)
+            lg_packages = lg_result.get("data", [])
+            if lg_packages:
+                uuids = [p["uuid"] for p in lg_packages if not p.get("finished")]
+                if uuids:
+                    ids_json = "[" + ",".join(str(u) for u in uuids) + "]"
+                    from urllib.parse import quote as url_quote
+                    move_url = (
+                        f"{API_MOVE_TO_DOWNLOAD_LIST}"
+                        f"?linkIds=%5B%5D&packageIds={url_quote(ids_json, safe='')}"
+                    )
+                    await coordinator._api_call(move_url)  # type: ignore[arg-type]
+                    _LOGGER.info("Moved %d linkgrabber packages to download list", len(uuids))
+            else:
+                _LOGGER.info("No linkgrabber packages to move")
+
+            # Step 2: start the download controller
             result = await coordinator._api_call(API_START)
             _LOGGER.info("Started downloads: %s", result)
         except Exception as err:  # pylint: disable=broad-except
