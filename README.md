@@ -20,6 +20,12 @@ A custom Lovelace card for managing your [JDownloader 2](https://jdownloader.org
 - **Mushroom-inspired design**: Clean, theme-aware UI
 - **i18n**: English and French translations
 
+## Screenshots
+
+| Empty state | Linkgrabber queue | Downloading |
+|-------------|------------------|-------------|
+| ![Empty state](screenshots/empty-state.png) | ![Linkgrabber queue](screenshots/linkgrabber-queue.png) | ![Downloading](screenshots/downloading.png) |
+
 ## Architecture
 
 This project has **two parts**:
@@ -58,7 +64,7 @@ Go to **Settings** → **Devices & Services** → **Add Integration** → search
 | Field | Value |
 |-------|-------|
 | Name | `JDownloader` |
-| API URL | `http://192.168.1.181:3128` (or your JD IP) |
+| API URL | `http://<your-jd-ip>:3128` (or your JD IP) |
 | Refresh Interval | `5` seconds (integration default) |
 
 This creates 5 sensors:
@@ -189,6 +195,31 @@ data:
   package_ids:
     - 1234567890
 ```
+
+### Usage with AI Agents (MCP / Home Assistant integration)
+
+Because this integration exposes standard HA sensors and services, any AI agent with Home Assistant access can fully control JDownloader — no custom API client needed.
+
+**Hermes Agent** (via the built-in Home Assistant platform) can:
+
+- **Read** sensor state → check download progress, speed, queue, ETA
+- **Call** services → add links, start/stop/pause, set speed limit, clean finished
+- **Automate** → "add this link, start downloading, notify me when done"
+
+Example (Hermes natural language → service call):
+
+```
+"Add https://example.com/file.zip to JDownloader, start it, and tell me when it's done."
+```
+
+Hermes resolves this to `jdownloader.add_link` + `jdownloader.start`, then polls `sensor.jdownloader_status` until all packages report `finished: true`.
+
+Any tool with HA access (MCP integrations, Home Assistant CLI, Node-RED, etc.) can do the same through the standard HA API:
+
+- `get_state("sensor.jdownloader_status")` → check connection + status
+- `get_state("sensor.jdownloader_packages")` → read package list with progress
+- `call_service("jdownloader", "add_link", data={…})` → add links
+- `call_service("jdownloader", "start")` → start downloads
 
 ## API Endpoints Used
 
