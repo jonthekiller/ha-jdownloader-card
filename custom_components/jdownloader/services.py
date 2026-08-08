@@ -15,6 +15,7 @@ from .const import (
     API_MOVE_TO_DOWNLOAD_LIST,
     API_QUERY_DOWNLOADS_PACKAGES,
     API_QUERY_LINKGRABBER_PACKAGES,
+    API_REMOVE_LINKGRABBER,
     API_SET_DOWNLOAD_LIMIT,
     API_START,
     API_STOP,
@@ -24,6 +25,7 @@ from .const import (
     DATA_AUTOSTART,
     DATA_DESTINATION_FOLDER,
     DATA_LINKS,
+    DATA_LINKGRABBER_PACKAGE_UUIDS,
     DATA_PACKAGE_IDS,
     DATA_PACKAGE_NAME,
     DATA_PRIORITY,
@@ -31,6 +33,7 @@ from .const import (
     DOMAIN,
     SERVICE_ADD_LINK,
     SERVICE_CLEAN_FINISHED,
+    SERVICE_DELETE_LINKGRABBER,
     SERVICE_MOVE_TO_DOWNLOAD,
     SERVICE_PAUSE,
     SERVICE_RESUME,
@@ -270,6 +273,28 @@ def async_setup_services(hass: HomeAssistant) -> None:
         except Exception as err:  # pylint: disable=broad-except
             raise HomeAssistantError(f"Failed to move to download list: {err}") from err
 
+    async def _delete_linkgrabber(service_call: ServiceCall) -> None:
+        """Delete packages from Linkgrabber.
+
+        Calls /linkgrabberv2/removeLinks with package UUIDs.
+        """
+        package_uuids = service_call.data.get(DATA_LINKGRABBER_PACKAGE_UUIDS, [])
+        coordinator = _get_coordinator(hass)
+        try:
+            post_data: dict[str, object] = {
+                "packageIds": package_uuids,
+            }
+            result = await coordinator._api_call(API_REMOVE_LINKGRABBER, post_data)
+            _LOGGER.info(
+                "Deleted %d packages from linkgrabber: %s",
+                len(package_uuids),
+                result,
+            )
+        except Exception as err:  # pylint: disable=broad-except
+            raise HomeAssistantError(
+                f"Failed to delete from linkgrabber: {err}"
+            ) from err
+
     hass.services.async_register(
         DOMAIN, SERVICE_ADD_LINK, _add_link, schema=ADD_LINK_SCHEMA
     )
@@ -281,4 +306,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
     hass.services.async_register(DOMAIN, SERVICE_RESUME, _resume)
     hass.services.async_register(
         DOMAIN, SERVICE_SPEED_LIMIT, _speed_limit, schema=SPEED_LIMIT_SCHEMA
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_DELETE_LINKGRABBER, _delete_linkgrabber
     )

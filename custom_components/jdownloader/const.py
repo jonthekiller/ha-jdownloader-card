@@ -26,6 +26,7 @@ SERVICE_STOP = "stop"
 SERVICE_PAUSE = "pause"
 SERVICE_RESUME = "resume"
 SERVICE_SPEED_LIMIT = "speed_limit"
+SERVICE_DELETE_LINKGRABBER = "delete_linkgrabber"
 
 # Service data keys
 DATA_LINKS = "links"
@@ -35,6 +36,7 @@ DATA_AUTOSTART = "autostart"
 DATA_PRIORITY = "priority"
 DATA_SPEED_LIMIT_KB = "speed_limit_kb"
 DATA_PACKAGE_IDS = "package_ids"
+DATA_LINKGRABBER_PACKAGE_UUIDS = "linkgrabber_package_uuids"
 
 # API endpoints
 API_PING = "/device/ping"
@@ -56,6 +58,7 @@ API_QUERY_LINKGRABBER_LINKS = "/linkgrabberv2/queryLinks"
 API_MOVE_TO_DOWNLOAD_LIST = "/linkgrabberv2/moveToDownloadlist"
 API_CLEAN_DOWNLOADS = "/downloadsV2/cleanup"
 API_QUERY_DOWNLOADS_PACKAGES = "/downloadsV2/queryPackages"
+API_REMOVE_LINKGRABBER = "/linkgrabberv2/removeLinks"
 
 # Cleanup actions (LinkCollectorAPIV2.cleanup)
 CLEANUP_ACTION_FINISHED = "DELETE_FINISHED"

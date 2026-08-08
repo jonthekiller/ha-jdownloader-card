@@ -61,7 +61,7 @@ export const cardStyles = css`
 
   .instance-selector ha-combo-box,
   .instance-selector ha-select {
-      width: 100%;
+    width: 100%;
   }
 
   /* Toolbar (status + speed + controls) */
@@ -186,8 +186,15 @@ export const cardStyles = css`
   }
 
   @keyframes pulse-glow {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.5; transform: scale(0.75); }
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.5;
+      transform: scale(0.75);
+    }
   }
 
   .stats {
@@ -225,11 +232,16 @@ export const cardStyles = css`
     border-radius: 50%;
     background: transparent;
     cursor: pointer;
-    transition: background 0.2s, opacity 0.2s;
+    transition:
+      background 0.2s,
+      opacity 0.2s;
     color: inherit;
     outline: none;
     font-size: 16px;
-    font-family: system-ui, -apple-system, sans-serif;
+    font-family:
+      system-ui,
+      -apple-system,
+      sans-serif;
     line-height: 1;
   }
 
@@ -239,7 +251,7 @@ export const cardStyles = css`
   }
 
   .control-btn:not(:disabled):hover {
-      background: color-mix(in srgb, var(--jd-text-color) 8%, transparent);
+    background: color-mix(in srgb, var(--jd-text-color) 8%, transparent);
   }
 
   /* Action flash — immediate visual feedback on button click */
@@ -260,27 +272,60 @@ export const cardStyles = css`
   }
 
   @keyframes btn-flash {
-    0% { transform: scale(1); }
-    25% { transform: scale(1.3); }
-    100% { transform: scale(1); }
+    0% {
+      transform: scale(1);
+    }
+    25% {
+      transform: scale(1.3);
+    }
+    100% {
+      transform: scale(1);
+    }
   }
 
   @keyframes btn-flash-green {
-    0% { transform: scale(1); background: transparent; }
-    25% { transform: scale(1.3); background: color-mix(in srgb, var(--jd-success-color) 40%, transparent); }
-    100% { transform: scale(1); background: transparent; }
+    0% {
+      transform: scale(1);
+      background: transparent;
+    }
+    25% {
+      transform: scale(1.3);
+      background: color-mix(in srgb, var(--jd-success-color) 40%, transparent);
+    }
+    100% {
+      transform: scale(1);
+      background: transparent;
+    }
   }
 
   @keyframes btn-flash-blue {
-    0% { transform: scale(1); background: transparent; }
-    25% { transform: scale(1.3); background: color-mix(in srgb, var(--jd-primary-color) 40%, transparent); }
-    100% { transform: scale(1); background: transparent; }
+    0% {
+      transform: scale(1);
+      background: transparent;
+    }
+    25% {
+      transform: scale(1.3);
+      background: color-mix(in srgb, var(--jd-primary-color) 40%, transparent);
+    }
+    100% {
+      transform: scale(1);
+      background: transparent;
+    }
   }
 
   @keyframes btn-flash-red {
-    0% { transform: scale(1); background: transparent; }
-    25% { transform: scale(1.3); background: color-mix(in srgb, var(--jd-error-color) 40%, transparent); }
-    100% { transform: scale(1); background: transparent; }
+    0% {
+      transform: scale(1);
+      background: transparent;
+    }
+    25% {
+      transform: scale(1.3);
+      background: color-mix(in srgb, var(--jd-error-color) 40%, transparent);
+    }
+    100% {
+      transform: scale(1);
+      background: transparent;
+    }
   }
 
   .control-btn--success {
@@ -314,7 +359,10 @@ export const cardStyles = css`
     transition: background 0.2s;
     outline: none;
     font-size: 22px;
-    font-family: system-ui, -apple-system, sans-serif;
+    font-family:
+      system-ui,
+      -apple-system,
+      sans-serif;
     line-height: 1;
   }
 
@@ -406,7 +454,10 @@ export const cardStyles = css`
     background: var(--jd-bg-color);
     color: var(--jd-text-color);
     font-size: 0.9rem;
-    font-family: var(--paper-font-body_-_font-family, var(--paper-font-common_-_body_-_font-family, inherit));
+    font-family: var(
+      --paper-font-body_-_font-family,
+      var(--paper-font-common_-_body_-_font-family, inherit)
+    );
     line-height: 1.4;
     outline: none;
     transition: border-color 0.2s;
@@ -443,7 +494,9 @@ export const cardStyles = css`
     font-weight: 500;
     cursor: pointer;
     font-family: inherit;
-    transition: background 0.2s, opacity 0.2s;
+    transition:
+      background 0.2s,
+      opacity 0.2s;
   }
 
   .form-btn--plain {
@@ -548,7 +601,9 @@ export const cardStyles = css`
     cursor: pointer;
     flex-shrink: 0;
     font-size: 14px;
-    transition: background 0.2s, transform 0.15s;
+    transition:
+      background 0.2s,
+      transform 0.15s;
     line-height: 1;
   }
 
@@ -558,6 +613,36 @@ export const cardStyles = css`
   }
 
   .queue-download-btn:active {
+    transform: scale(0.95);
+  }
+
+  .queue-delete-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--jd-error-color, #f44336);
+    cursor: pointer;
+    flex-shrink: 0;
+    font-size: 12px;
+    transition:
+      background 0.2s,
+      transform 0.15s;
+    line-height: 1;
+    opacity: 0.6;
+  }
+
+  .queue-delete-btn:hover {
+    background: color-mix(in srgb, var(--jd-error-color) 20%, transparent);
+    opacity: 1;
+    transform: scale(1.1);
+  }
+
+  .queue-delete-btn:active {
     transform: scale(0.95);
   }
 
@@ -828,8 +913,14 @@ export const cardStyles = css`
   }
 
   @keyframes slide-up {
-    from { transform: translate(-50%, 100%); opacity: 0; }
-    to { transform: translate(-50%, 0); opacity: 1; }
+    from {
+      transform: translate(-50%, 100%);
+      opacity: 0;
+    }
+    to {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
   }
 
   /* Section divider */

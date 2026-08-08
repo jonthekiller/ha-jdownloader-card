@@ -53,6 +53,8 @@ export const translations: Record<string, TranslationMessages> = {
       clean_finished_success: 'Finished links removed from Linkgrabber',
       move_to_download: 'Move to Download List',
       move_to_download_success: 'Package moved to Download List',
+      delete_from_linkgrabber: 'Delete from Linkgrabber',
+      delete_from_linkgrabber_success: 'Removed from Linkgrabber',
       speed_limit: 'Toggle speed limit',
       refresh: 'Refresh',
       add_link: 'Add link',
@@ -121,13 +123,13 @@ export const translations: Record<string, TranslationMessages> = {
       no_downloads_detail: 'Ajoutez un lien ci-dessus pour commencer.',
       hide_finished: 'Masquer terminés',
       show_finished: 'Afficher terminés',
-      error_offline: 'JDownloader est hors ligne. Vérifiez l\'URL API dans les paramètres.',
+      error_offline: "JDownloader est hors ligne. Vérifiez l'URL API dans les paramètres.",
       speed: 'Vitesse',
       eta: 'Temps restant',
       of: 'sur',
       total: 'Total',
       files: 'Fichiers',
-      queue: 'File d\'attente',
+      queue: "File d'attente",
       linkgrabber_queue: 'File Linkgrabber',
       waiting: 'En attente',
     },
@@ -144,6 +146,8 @@ export const translations: Record<string, TranslationMessages> = {
       clean_finished_success: 'Liens terminés retirés du Linkgrabber',
       move_to_download: 'Passer en téléchargement',
       move_to_download_success: 'Paquet passé en téléchargement',
+      delete_from_linkgrabber: 'Supprimer du Linkgrabber',
+      delete_from_linkgrabber_success: 'Retiré du Linkgrabber',
       speed_limit: 'Limite de vitesse',
       refresh: 'Actualiser',
       add_link: 'Ajouter un lien',
@@ -164,7 +168,7 @@ export const translations: Record<string, TranslationMessages> = {
       priority: 'Priorité',
       extracting: 'Décompression auto',
       error_empty: 'Au moins un lien est requis',
-      error_failed: 'Échec de l\'ajout des liens',
+      error_failed: "Échec de l'ajout des liens",
       success: 'Liens ajoutés avec succès',
     },
     downloads: {
@@ -183,7 +187,7 @@ export const translations: Record<string, TranslationMessages> = {
       entity_linkgrabber: 'Entité Linkgrabber',
       hide_title: 'Masquer le titre',
       hide_controls: 'Masquer les contrôles',
-      hide_add_link: 'Masquer l\'ajout de lien',
+      hide_add_link: "Masquer l'ajout de lien",
       hide_progress: 'Masquer la progression',
       hide_speed: 'Masquer la vitesse',
       hide_eta: 'Masquer le temps restant',
@@ -222,7 +226,12 @@ export function formatMessage(
 /**
  * Localize a message key (shortcut)
  */
-export function localize(hassLanguage: string, category: string, key: string, params?: Record<string, string | number>): string {
+export function localize(
+  hassLanguage: string,
+  category: string,
+  key: string,
+  params?: Record<string, string | number>,
+): string {
   const locale = getLocale(hassLanguage);
   const messages = translations[locale] ?? translations.en;
   return formatMessage(messages, category, key, params);

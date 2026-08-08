@@ -631,7 +631,7 @@ const cardStyles = i$3`
 
   .instance-selector ha-combo-box,
   .instance-selector ha-select {
-      width: 100%;
+    width: 100%;
   }
 
   /* Toolbar (status + speed + controls) */
@@ -756,8 +756,15 @@ const cardStyles = i$3`
   }
 
   @keyframes pulse-glow {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.5; transform: scale(0.75); }
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.5;
+      transform: scale(0.75);
+    }
   }
 
   .stats {
@@ -795,11 +802,16 @@ const cardStyles = i$3`
     border-radius: 50%;
     background: transparent;
     cursor: pointer;
-    transition: background 0.2s, opacity 0.2s;
+    transition:
+      background 0.2s,
+      opacity 0.2s;
     color: inherit;
     outline: none;
     font-size: 16px;
-    font-family: system-ui, -apple-system, sans-serif;
+    font-family:
+      system-ui,
+      -apple-system,
+      sans-serif;
     line-height: 1;
   }
 
@@ -809,7 +821,7 @@ const cardStyles = i$3`
   }
 
   .control-btn:not(:disabled):hover {
-      background: color-mix(in srgb, var(--jd-text-color) 8%, transparent);
+    background: color-mix(in srgb, var(--jd-text-color) 8%, transparent);
   }
 
   /* Action flash — immediate visual feedback on button click */
@@ -830,27 +842,60 @@ const cardStyles = i$3`
   }
 
   @keyframes btn-flash {
-    0% { transform: scale(1); }
-    25% { transform: scale(1.3); }
-    100% { transform: scale(1); }
+    0% {
+      transform: scale(1);
+    }
+    25% {
+      transform: scale(1.3);
+    }
+    100% {
+      transform: scale(1);
+    }
   }
 
   @keyframes btn-flash-green {
-    0% { transform: scale(1); background: transparent; }
-    25% { transform: scale(1.3); background: color-mix(in srgb, var(--jd-success-color) 40%, transparent); }
-    100% { transform: scale(1); background: transparent; }
+    0% {
+      transform: scale(1);
+      background: transparent;
+    }
+    25% {
+      transform: scale(1.3);
+      background: color-mix(in srgb, var(--jd-success-color) 40%, transparent);
+    }
+    100% {
+      transform: scale(1);
+      background: transparent;
+    }
   }
 
   @keyframes btn-flash-blue {
-    0% { transform: scale(1); background: transparent; }
-    25% { transform: scale(1.3); background: color-mix(in srgb, var(--jd-primary-color) 40%, transparent); }
-    100% { transform: scale(1); background: transparent; }
+    0% {
+      transform: scale(1);
+      background: transparent;
+    }
+    25% {
+      transform: scale(1.3);
+      background: color-mix(in srgb, var(--jd-primary-color) 40%, transparent);
+    }
+    100% {
+      transform: scale(1);
+      background: transparent;
+    }
   }
 
   @keyframes btn-flash-red {
-    0% { transform: scale(1); background: transparent; }
-    25% { transform: scale(1.3); background: color-mix(in srgb, var(--jd-error-color) 40%, transparent); }
-    100% { transform: scale(1); background: transparent; }
+    0% {
+      transform: scale(1);
+      background: transparent;
+    }
+    25% {
+      transform: scale(1.3);
+      background: color-mix(in srgb, var(--jd-error-color) 40%, transparent);
+    }
+    100% {
+      transform: scale(1);
+      background: transparent;
+    }
   }
 
   .control-btn--success {
@@ -884,7 +929,10 @@ const cardStyles = i$3`
     transition: background 0.2s;
     outline: none;
     font-size: 22px;
-    font-family: system-ui, -apple-system, sans-serif;
+    font-family:
+      system-ui,
+      -apple-system,
+      sans-serif;
     line-height: 1;
   }
 
@@ -976,7 +1024,10 @@ const cardStyles = i$3`
     background: var(--jd-bg-color);
     color: var(--jd-text-color);
     font-size: 0.9rem;
-    font-family: var(--paper-font-body_-_font-family, var(--paper-font-common_-_body_-_font-family, inherit));
+    font-family: var(
+      --paper-font-body_-_font-family,
+      var(--paper-font-common_-_body_-_font-family, inherit)
+    );
     line-height: 1.4;
     outline: none;
     transition: border-color 0.2s;
@@ -1013,7 +1064,9 @@ const cardStyles = i$3`
     font-weight: 500;
     cursor: pointer;
     font-family: inherit;
-    transition: background 0.2s, opacity 0.2s;
+    transition:
+      background 0.2s,
+      opacity 0.2s;
   }
 
   .form-btn--plain {
@@ -1118,7 +1171,9 @@ const cardStyles = i$3`
     cursor: pointer;
     flex-shrink: 0;
     font-size: 14px;
-    transition: background 0.2s, transform 0.15s;
+    transition:
+      background 0.2s,
+      transform 0.15s;
     line-height: 1;
   }
 
@@ -1128,6 +1183,36 @@ const cardStyles = i$3`
   }
 
   .queue-download-btn:active {
+    transform: scale(0.95);
+  }
+
+  .queue-delete-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--jd-error-color, #f44336);
+    cursor: pointer;
+    flex-shrink: 0;
+    font-size: 12px;
+    transition:
+      background 0.2s,
+      transform 0.15s;
+    line-height: 1;
+    opacity: 0.6;
+  }
+
+  .queue-delete-btn:hover {
+    background: color-mix(in srgb, var(--jd-error-color) 20%, transparent);
+    opacity: 1;
+    transform: scale(1.1);
+  }
+
+  .queue-delete-btn:active {
     transform: scale(0.95);
   }
 
@@ -1398,8 +1483,14 @@ const cardStyles = i$3`
   }
 
   @keyframes slide-up {
-    from { transform: translate(-50%, 100%); opacity: 0; }
-    to { transform: translate(-50%, 0); opacity: 1; }
+    from {
+      transform: translate(-50%, 100%);
+      opacity: 0;
+    }
+    to {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
   }
 
   /* Section divider */
@@ -1576,6 +1667,8 @@ const translations = {
       clean_finished_success: "Finished links removed from Linkgrabber",
       move_to_download: "Move to Download List",
       move_to_download_success: "Package moved to Download List",
+      delete_from_linkgrabber: "Delete from Linkgrabber",
+      delete_from_linkgrabber_success: "Removed from Linkgrabber",
       speed_limit: "Toggle speed limit",
       refresh: "Refresh",
       add_link: "Add link",
@@ -1667,6 +1760,8 @@ const translations = {
       clean_finished_success: "Liens terminés retirés du Linkgrabber",
       move_to_download: "Passer en téléchargement",
       move_to_download_success: "Paquet passé en téléchargement",
+      delete_from_linkgrabber: "Supprimer du Linkgrabber",
+      delete_from_linkgrabber_success: "Retiré du Linkgrabber",
       speed_limit: "Limite de vitesse",
       refresh: "Actualiser",
       add_link: "Ajouter un lien",
@@ -1780,29 +1875,43 @@ let JDownloaderCardEditor = class extends HTMLElement {
     }
     const sections = [
       { title: null, fields: [["title", "Card Title", "text", "", false]] },
-      { title: "Entities (leave blank for auto-detect)", fields: [
-        ["entity_status", "Status", "text", "sensor.jdownloader_status", false],
-        ["entity_speed", "Speed", "text", "sensor.jdownloader_speed", false],
-        ["entity_packages", "Packages", "text", "sensor.jdownloader_packages", false],
-        ["entity_downloads", "Downloads", "text", "sensor.jdownloader_downloads", false],
-        ["entity_linkgrabber", "Linkgrabber", "text", "sensor.jdownloader_linkgrabber", false]
-      ] },
-      { title: null, fields: [
-        ["default_download_path", "Default download path", "text", "/share/downloads", false],
-        ["max_folder_suggestions", "Max folder suggestions", "number", "15", true]
-      ] },
-      { title: "Options", fields: [
-        ["autostart", "Autostart downloads", "toggle", "0", false],
-        ["show_finished", "Show finished downloads", "toggle", "1", false],
-        ["compact_mode", "Compact mode", "toggle", "0", false]
-      ], isGrid: true },
-      { title: "Hide sections", fields: [
-        ["hide_title", "Title", "toggle", "0", false],
-        ["hide_controls", "Controls", "toggle", "0", false],
-        ["hide_add_link", "Add link", "toggle", "0", false],
-        ["hide_speed", "Speed", "toggle", "0", false],
-        ["hide_eta", "ETA", "toggle", "0", false]
-      ], isGrid: true }
+      {
+        title: "Entities (leave blank for auto-detect)",
+        fields: [
+          ["entity_status", "Status", "text", "sensor.jdownloader_status", false],
+          ["entity_speed", "Speed", "text", "sensor.jdownloader_speed", false],
+          ["entity_packages", "Packages", "text", "sensor.jdownloader_packages", false],
+          ["entity_downloads", "Downloads", "text", "sensor.jdownloader_downloads", false],
+          ["entity_linkgrabber", "Linkgrabber", "text", "sensor.jdownloader_linkgrabber", false]
+        ]
+      },
+      {
+        title: null,
+        fields: [
+          ["default_download_path", "Default download path", "text", "/share/downloads", false],
+          ["max_folder_suggestions", "Max folder suggestions", "number", "15", true]
+        ]
+      },
+      {
+        title: "Options",
+        fields: [
+          ["autostart", "Autostart downloads", "toggle", "0", false],
+          ["show_finished", "Show finished downloads", "toggle", "1", false],
+          ["compact_mode", "Compact mode", "toggle", "0", false]
+        ],
+        isGrid: true
+      },
+      {
+        title: "Hide sections",
+        fields: [
+          ["hide_title", "Title", "toggle", "0", false],
+          ["hide_controls", "Controls", "toggle", "0", false],
+          ["hide_add_link", "Add link", "toggle", "0", false],
+          ["hide_speed", "Speed", "toggle", "0", false],
+          ["hide_eta", "ETA", "toggle", "0", false]
+        ],
+        isGrid: true
+      }
     ];
     for (const section of sections) {
       if (section.title) {
@@ -1866,11 +1975,13 @@ let JDownloaderCardEditor = class extends HTMLElement {
   }
   _fireConfigChanged() {
     try {
-      this.dispatchEvent(new CustomEvent("config-changed", {
-        bubbles: true,
-        composed: true,
-        detail: { config: this._config }
-      }));
+      this.dispatchEvent(
+        new CustomEvent("config-changed", {
+          bubbles: true,
+          composed: true,
+          detail: { config: this._config }
+        })
+      );
     } catch {
     }
   }
@@ -1930,7 +2041,10 @@ let JDownloaderCard = class extends i {
     this._priority = "default";
     this._autoExtract = false;
     this._showFolderList = false;
-    this._allFoldersCache = { folders: [], timestamp: 0 };
+    this._allFoldersCache = {
+      folders: [],
+      timestamp: 0
+    };
   }
   static getConfigElement() {
     const editor = document.createElement("jdownloader-card-editor");
@@ -2206,14 +2320,33 @@ let JDownloaderCard = class extends i {
   }
   async _cleanFinished() {
     await this._callService(INTEGRATION_DOMAIN, "clean_finished", {});
-    this._showToastMessage(localize(this.hass.language, "action", "clean_finished_success"), "success");
+    this._showToastMessage(
+      localize(this.hass.language, "action", "clean_finished_success"),
+      "success"
+    );
   }
   async _moveToDownload(packageUuid) {
     try {
       await this.hass?.callService(INTEGRATION_DOMAIN, "move_to_download", {
         package_ids: [packageUuid]
       });
-      this._showToastMessage(localize(this.hass.language, "action", "move_to_download_success"), "success");
+      this._showToastMessage(
+        localize(this.hass.language, "action", "move_to_download_success"),
+        "success"
+      );
+    } catch {
+      this._showToastMessage(localize(this.hass.language, "add_link", "error_failed"), "error");
+    }
+  }
+  async _deleteLinkgrabberPackage(packageUuid) {
+    try {
+      await this.hass?.callService(INTEGRATION_DOMAIN, "delete_linkgrabber", {
+        linkgrabber_package_uuids: [packageUuid]
+      });
+      this._showToastMessage(
+        localize(this.hass.language, "action", "delete_from_linkgrabber_success"),
+        "success"
+      );
     } catch {
       this._showToastMessage(localize(this.hass.language, "add_link", "error_failed"), "error");
     }
@@ -2308,21 +2441,18 @@ let JDownloaderCard = class extends i {
     return b`
       <ha-card>
         ${!this.config.hide_title && !this.config.compact_mode ? this._renderHeader(lang) : ""}
-
         ${connected ? b`
-          ${this._renderToolbar(lang, status)}
-          ${!this.config.compact_mode ? b`
-            ${!this.config.hide_add_link ? this._renderAddLinkSection(lang) : ""}
-            ${this._renderSummaryBar(lang)}
-            ${this._renderDownloads(lang)}
-          ` : ""}
-        ` : b`
-          <div class="error-state">
-            <ha-icon icon="mdi:alert-circle"></ha-icon>
-            <span>${localize(lang, "card", "error_offline")}</span>
-          </div>
-        `}
-
+                ${this._renderToolbar(lang, status)}
+                ${!this.config.compact_mode ? b`
+                  ${!this.config.hide_add_link ? this._renderAddLinkSection(lang) : ""}
+                  ${this._renderSummaryBar(lang)} ${this._renderDownloads(lang)}
+                ` : ""}
+              ` : b`
+                <div class="error-state">
+                  <ha-icon icon="mdi:alert-circle"></ha-icon>
+                  <span>${localize(lang, "card", "error_offline")}</span>
+                </div>
+              `}
         ${this.showToast ? this._renderToast() : ""}
       </ha-card>
     `;
@@ -2336,10 +2466,12 @@ let JDownloaderCard = class extends i {
           <span>${this.config.title || localize(lang, "card", "title")}</span>
         </div>
         <div class="header-actions">
-          <button class="action-btn"
+          <button
+            class="action-btn"
             @click=${() => this.requestUpdate()}
             title="${localize(lang, "action", "refresh")}"
-            aria-label="${localize(lang, "action", "refresh")}">
+            aria-label="${localize(lang, "action", "refresh")}"
+          >
             ↻
           </button>
         </div>
@@ -2359,21 +2491,21 @@ let JDownloaderCard = class extends i {
           </div>
 
           ${!this.config.hide_speed && stats.totalBytes > 0 && speed > 0 ? b`
-            <div class="stats">
-              <div class="stat-item" title="${localize(lang, "card", "speed")}">
-                <span class="stat-icon">⚡</span>
-                <span>${formatSpeed(speed)}</span>
-              </div>
-              ${!this.config.hide_eta ? b`
-                <div class="stat-item" title="${localize(lang, "card", "eta")}">
-                  <span class="stat-icon">🕐</span>
-                  <span>
-                    ${stats.percent < 100 && speed > 0 ? formatEta(Math.round((stats.totalBytes - stats.loadedBytes) / speed)) : "—"}
-                  </span>
-                </div>
-              ` : ""}
-            </div>
-          ` : ""}
+                  <div class="stats">
+                    <div class="stat-item" title="${localize(lang, "card", "speed")}">
+                      <span class="stat-icon">⚡</span>
+                      <span>${formatSpeed(speed)}</span>
+                    </div>
+                    ${!this.config.hide_eta ? b`
+                      <div class="stat-item" title="${localize(lang, "card", "eta")}">
+                        <span class="stat-icon">🕐</span>
+                        <span>
+                          ${stats.percent < 100 && speed > 0 ? formatEta(Math.round((stats.totalBytes - stats.loadedBytes) / speed)) : "—"}
+                        </span>
+                      </div>
+                    ` : ""}
+                  </div>
+                ` : ""}
         </div>
 
         ${!this.config.hide_controls ? this._renderControls(lang, status) : ""}
@@ -2387,31 +2519,39 @@ let JDownloaderCard = class extends i {
     const needsResumeOrStart = isPaused || isStopped;
     return b`
       <div class="controls">
-        <button class="control-btn control-btn--success ${this.actionFlash === "play" ? "action-flash" : ""}"
+        <button
+          class="control-btn control-btn--success ${this.actionFlash === "play" ? "action-flash" : ""}"
           @click=${this._togglePlay}
           ?disabled=${!isIdle}
           title="${localize(lang, "action", "play")}"
-          aria-label="${localize(lang, "action", "play")}">
+          aria-label="${localize(lang, "action", "play")}"
+        >
           ▶
         </button>
-        <button class="control-btn control-btn--primary ${this.actionFlash === (needsResumeOrStart ? "play" : "pause") ? "action-flash" : ""}"
+        <button
+          class="control-btn control-btn--primary ${this.actionFlash === (needsResumeOrStart ? "play" : "pause") ? "action-flash" : ""}"
           @click=${needsResumeOrStart ? isPaused ? this._toggleResume : this._togglePlay : this._togglePause}
           ?disabled=${isIdle}
           title="${localize(lang, "action", needsResumeOrStart ? "resume" : "pause")}"
-          aria-label="${localize(lang, "action", needsResumeOrStart ? "resume" : "pause")}">
+          aria-label="${localize(lang, "action", needsResumeOrStart ? "resume" : "pause")}"
+        >
           ${needsResumeOrStart ? "▶" : "❚❚"}
         </button>
-        <button class="control-btn control-btn--error ${this.actionFlash === "stop" ? "action-flash" : ""}"
+        <button
+          class="control-btn control-btn--error ${this.actionFlash === "stop" ? "action-flash" : ""}"
           @click=${this._toggleStop}
           ?disabled=${isIdle}
           title="${localize(lang, "action", "stop")}"
-          aria-label="${localize(lang, "action", "stop")}">
+          aria-label="${localize(lang, "action", "stop")}"
+        >
           ■
         </button>
-        <button class="control-btn control-btn--warning"
+        <button
+          class="control-btn control-btn--warning"
           @click=${this._cleanFinished}
           title="${localize(lang, "action", "clean_finished")}"
-          aria-label="${localize(lang, "action", "clean_finished")}">
+          aria-label="${localize(lang, "action", "clean_finished")}"
+        >
           🗑
         </button>
       </div>
@@ -2421,10 +2561,13 @@ let JDownloaderCard = class extends i {
     if (!this.showAddLinkForm) {
       return b`
         <div class="add-link-section">
-          <button class="add-link-toggle" @click=${() => {
+          <button
+            class="add-link-toggle"
+            @click=${() => {
         this.showAddLinkForm = true;
         this._onFolderFocus();
-      }}>
+      }}
+          >
             🔗 ${localize(lang, "action", "add_link")}
           </button>
         </div>
@@ -2460,14 +2603,16 @@ let JDownloaderCard = class extends i {
               @blur=${this._onFolderBlur}
             />
             ${this._showFolderList && this.folderSuggestions.length > 0 ? b`
-              <div class="folder-list">
-                ${this.folderSuggestions.map((folder) => b`
-                  <div class="folder-item" @click=${() => this._selectFolder(folder)}>
-                    ${folder}
-                  </div>
-                `)}
-              </div>
-            ` : ""}
+                    <div class="folder-list">
+                      ${this.folderSuggestions.map(
+      (folder) => b`
+                    <div class="folder-item" @click=${() => this._selectFolder(folder)}>
+                      ${folder}
+                    </div>
+                  `
+    )}
+                    </div>
+                  ` : ""}
           </div>
 
           <!-- Package name + priority -->
@@ -2516,9 +2661,12 @@ let JDownloaderCard = class extends i {
 
           <!-- Actions -->
           <div class="form-actions">
-            <button class="form-btn form-btn--plain" @click=${() => {
+            <button
+              class="form-btn form-btn--plain"
+              @click=${() => {
       this.showAddLinkForm = false;
-    }}>
+    }}
+            >
               ${localize(lang, "action", "cancel")}
             </button>
             <button class="form-btn form-btn--raised" @click=${this._addLinks}>
@@ -2539,14 +2687,22 @@ let JDownloaderCard = class extends i {
           <span>${stats.activeCount} ${localize(lang, "downloads", "downloading")}</span>
         </span>
         <div class="summary-progress">
-          <span>${formatBytes(stats.loadedBytes)} ${localize(lang, "card", "of")} ${formatBytes(stats.totalBytes)}</span>
+          <span
+            >${formatBytes(stats.loadedBytes)} ${localize(lang, "card", "of")}
+            ${formatBytes(stats.totalBytes)}</span
+          >
           <span class="summary-percent">${formatPercent(stats.percent)}</span>
         </div>
-        <div class="summary-toggle" @click=${() => {
+        <div
+          class="summary-toggle"
+          @click=${() => {
       this.showFinished = !this.showFinished;
-    }}>
+    }}
+        >
           <span class="summary-icon">${this.showFinished ? "👁" : "🚫"}</span>
-          <span>${this.showFinished ? localize(lang, "card", "hide_finished") : localize(lang, "card", "show_finished")}</span>
+          <span
+            >${this.showFinished ? localize(lang, "card", "hide_finished") : localize(lang, "card", "show_finished")}</span
+          >
         </div>
       </div>
     `;
@@ -2615,29 +2771,44 @@ let JDownloaderCard = class extends i {
                 ${pkg.bytesTotal > 0 ? b`<span>${formatBytes(pkg.bytesTotal)}</span>` : ""}
               </div>
             </div>
-            <button class="queue-download-btn"
+            <button
+              class="queue-download-btn"
               @click=${(e2) => {
         e2.stopPropagation();
         this._moveToDownload(pkg.uuid);
       }}
               title="${localize(lang, "action", "move_to_download")}"
-              aria-label="${localize(lang, "action", "move_to_download")}">
+              aria-label="${localize(lang, "action", "move_to_download")}"
+            >
               ⬇
+            </button>
+            <button
+              class="queue-delete-btn"
+              @click=${(e2) => {
+        e2.stopPropagation();
+        this._deleteLinkgrabberPackage(pkg.uuid);
+      }}
+              title="${localize(lang, "action", "delete_from_linkgrabber")}"
+              aria-label="${localize(lang, "action", "delete_from_linkgrabber")}"
+            >
+              ✕
             </button>
             <span class="queue-badge">${localize(lang, "card", "waiting")}</span>
           </div>
           ${isExpanded && links.length > 0 ? b`
-            <div class="package-links">
-              ${links.map((link) => b`
-                <div class="link-item">
-                  <span class="link-status-icon" style="color:var(--jd-inactive-color)">⏳</span>
-                  <span class="link-name" title="${link.name}">${link.name}</span>
-                  <span class="link-host">${link.host ?? ""}</span>
-                  ${link.bytesTotal > 0 ? b`<span class="link-size">${formatBytes(link.bytesTotal)}</span>` : ""}
-                </div>
-              `)}
-            </div>
-          ` : ""}
+                  <div class="package-links">
+                    ${links.map(
+        (link) => b`
+                  <div class="link-item">
+                    <span class="link-status-icon" style="color:var(--jd-inactive-color)">⏳</span>
+                    <span class="link-name" title="${link.name}">${link.name}</span>
+                    <span class="link-host">${link.host ?? ""}</span>
+                    ${link.bytesTotal > 0 ? b`<span class="link-size">${formatBytes(link.bytesTotal)}</span>` : ""}
+                  </div>
+                `
+      )}
+                  </div>
+                ` : ""}
           <div class="progress-bar">
             <div class="progress-fill queue" style="width: 0%"></div>
           </div>
@@ -2656,43 +2827,52 @@ let JDownloaderCard = class extends i {
               ${pkg.speed > 0 ? b`<span><span class="meta-icon">⚡</span> ${formatSpeed(pkg.speed)}</span>` : ""}
             </div>
           </div>
-          <span class="package-status-icon" style="color: ${dlStatus === "downloading" ? "var(--jd-primary-color)" : dlStatus === "finished" ? "var(--jd-success-color)" : "var(--jd-inactive-color)"}">
+          <span
+            class="package-status-icon"
+            style="color: ${dlStatus === "downloading" ? "var(--jd-primary-color)" : dlStatus === "finished" ? "var(--jd-success-color)" : "var(--jd-inactive-color)"}"
+          >
             ${dlStatus === "finished" ? "✅" : dlStatus === "downloading" ? "⬇" : "⏸"}
           </span>
-          <span class="package-percent" style="color: ${dlStatus === "finished" ? "var(--jd-success-color)" : "inherit"}">${formatPercent(percent)}</span>
+          <span
+            class="package-percent"
+            style="color: ${dlStatus === "finished" ? "var(--jd-success-color)" : "inherit"}"
+            >${formatPercent(percent)}</span
+          >
         </div>
         <div class="progress-bar">
           <div class="progress-fill ${dlStatus}" style="width: ${percent}%"></div>
         </div>
         ${isExpanded && links.length > 0 ? b`
-          <div class="package-links">
-            ${links.map((link) => {
+                <div class="package-links">
+                  ${links.map((link) => {
       const linkStatus = getDownloadStatus(link);
       const linkPercent = link.bytesTotal > 0 ? link.bytesLoaded / link.bytesTotal * 100 : 0;
       return b`
                 <div class="link-item">
-                  <span class="link-status-icon" style="color:${linkStatus === "downloading" ? "var(--jd-primary-color)" : linkStatus === "finished" ? "var(--jd-success-color)" : "var(--jd-inactive-color)"}">
+                  <span
+                    class="link-status-icon"
+                    style="color:${linkStatus === "downloading" ? "var(--jd-primary-color)" : linkStatus === "finished" ? "var(--jd-success-color)" : "var(--jd-inactive-color)"}"
+                  >
                     ${linkStatus === "finished" ? "✓" : linkStatus === "downloading" ? "↓" : "❚"}
                   </span>
                   <span class="link-name" title="${link.name}">${link.name}</span>
                   <div class="link-progress">
-                    <div class="link-progress-fill" style="width:${linkPercent}%;background:${linkStatus === "finished" ? "var(--jd-success-color)" : linkStatus === "stopped" ? "var(--jd-inactive-color)" : "var(--jd-primary-color)"}"></div>
+                    <div
+                      class="link-progress-fill"
+                      style="width:${linkPercent}%;background:${linkStatus === "finished" ? "var(--jd-success-color)" : linkStatus === "stopped" ? "var(--jd-inactive-color)" : "var(--jd-primary-color)"}"
+                    ></div>
                   </div>
                   <span class="link-percent">${formatPercent(linkPercent)}</span>
                 </div>
               `;
     })}
-          </div>
-        ` : ""}
+                </div>
+              ` : ""}
       </div>
     `;
   }
   _renderToast() {
-    return b`
-      <div class="toast ${this.toastType}">
-        ${this.toastMessage}
-      </div>
-    `;
+    return b` <div class="toast ${this.toastType}">${this.toastMessage}</div> `;
   }
 };
 JDownloaderCard.styles = i$3`
