@@ -274,26 +274,23 @@ def async_setup_services(hass: HomeAssistant) -> None:
             raise HomeAssistantError(f"Failed to move to download list: {err}") from err
 
     async def _delete_linkgrabber(service_call: ServiceCall) -> None:
-        """Delete packages from Linkgrabber.
+        """Delete packages from Linkgrabber via removeLinks (GET, query params).
 
-        Calls /linkgrabberv2/removeLinks with package UUIDs.
+        API: /linkgrabberv2/removeLinks?linkIds&packageIds
         """
         package_uuids = service_call.data.get(DATA_LINKGRABBER_PACKAGE_UUIDS, [])
         coordinator = _get_coordinator(hass)
         try:
-            post_data: dict[str, object] = {
-                "packageIds": package_uuids,
-            }
-            result = await coordinator._api_call(API_REMOVE_LINKGRABBER, post_data)
-            _LOGGER.info(
-                "Deleted %d packages from linkgrabber: %s",
-                len(package_uuids),
-                result,
+            ids_json = "[" + ",".join(str(u) for u in package_uuids) + "]"
+            from urllib.parse import quote as url_quote
+            url = (
+                f"{API_REMOVE_LINKGRABBER}?"
+                f"linkIds=%5B%5D&packageIds={url_quote(ids_json, safe='')}"
             )
+            result = await coordinator._api_call(url)  # type: ignore[arg-type]
+            _LOGGER.info("Deleted %d packages from linkgrabber: %s", len(package_uuids), result)
         except Exception as err:  # pylint: disable=broad-except
-            raise HomeAssistantError(
-                f"Failed to delete from linkgrabber: {err}"
-            ) from err
+            raise HomeAssistantError(f"Failed to delete from linkgrabber: {err}") from err
 
     hass.services.async_register(
         DOMAIN, SERVICE_ADD_LINK, _add_link, schema=ADD_LINK_SCHEMA

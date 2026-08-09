@@ -64,29 +64,43 @@ export class JDownloaderCardEditor extends HTMLElement {
 
     const sections = [
       { title: null, fields: [['title', 'Card Title', 'text', '', false]] },
-      { title: 'Entities (leave blank for auto-detect)', fields: [
-        ['entity_status', 'Status', 'text', 'sensor.jdownloader_status', false],
-        ['entity_speed', 'Speed', 'text', 'sensor.jdownloader_speed', false],
-        ['entity_packages', 'Packages', 'text', 'sensor.jdownloader_packages', false],
-        ['entity_downloads', 'Downloads', 'text', 'sensor.jdownloader_downloads', false],
-        ['entity_linkgrabber', 'Linkgrabber', 'text', 'sensor.jdownloader_linkgrabber', false],
-      ]},
-      { title: null, fields: [
-        ['default_download_path', 'Default download path', 'text', '/share/downloads', false],
-        ['max_folder_suggestions', 'Max folder suggestions', 'number', '15', true],
-      ]},
-      { title: 'Options', fields: [
-        ['autostart', 'Autostart downloads', 'toggle', '0', false],
-        ['show_finished', 'Show finished downloads', 'toggle', '1', false],
-        ['compact_mode', 'Compact mode', 'toggle', '0', false],
-      ], isGrid: true },
-      { title: 'Hide sections', fields: [
-        ['hide_title', 'Title', 'toggle', '0', false],
-        ['hide_controls', 'Controls', 'toggle', '0', false],
-        ['hide_add_link', 'Add link', 'toggle', '0', false],
-        ['hide_speed', 'Speed', 'toggle', '0', false],
-        ['hide_eta', 'ETA', 'toggle', '0', false],
-      ], isGrid: true },
+      {
+        title: 'Entities (leave blank for auto-detect)',
+        fields: [
+          ['entity_status', 'Status', 'text', 'sensor.jdownloader_status', false],
+          ['entity_speed', 'Speed', 'text', 'sensor.jdownloader_speed', false],
+          ['entity_packages', 'Packages', 'text', 'sensor.jdownloader_packages', false],
+          ['entity_downloads', 'Downloads', 'text', 'sensor.jdownloader_downloads', false],
+          ['entity_linkgrabber', 'Linkgrabber', 'text', 'sensor.jdownloader_linkgrabber', false],
+        ],
+      },
+      {
+        title: null,
+        fields: [
+          ['default_download_path', 'Default download path', 'text', '/share/downloads', false],
+          ['max_folder_suggestions', 'Max folder suggestions', 'number', '15', true],
+        ],
+      },
+      {
+        title: 'Options',
+        fields: [
+          ['autostart', 'Autostart downloads', 'toggle', '0', false],
+          ['show_finished', 'Show finished downloads', 'toggle', '1', false],
+          ['compact_mode', 'Compact mode', 'toggle', '0', false],
+        ],
+        isGrid: true,
+      },
+      {
+        title: 'Hide sections',
+        fields: [
+          ['hide_title', 'Title', 'toggle', '0', false],
+          ['hide_controls', 'Controls', 'toggle', '0', false],
+          ['hide_add_link', 'Add link', 'toggle', '0', false],
+          ['hide_speed', 'Speed', 'toggle', '0', false],
+          ['hide_eta', 'ETA', 'toggle', '0', false],
+        ],
+        isGrid: true,
+      },
     ];
 
     for (const section of sections) {
@@ -101,7 +115,13 @@ export class JDownloaderCardEditor extends HTMLElement {
       container.className = section.isGrid ? 'grid' : '';
 
       for (const field of section.fields) {
-        const [key, label, type, defaultVal, isInt] = field as [string, string, string, string, boolean];
+        const [key, label, type, defaultVal, isInt] = field as [
+          string,
+          string,
+          string,
+          string,
+          boolean,
+        ];
 
         if (type === 'toggle') {
           const div = document.createElement('div');
@@ -146,7 +166,7 @@ export class JDownloaderCardEditor extends HTMLElement {
           input.addEventListener('input', () => {
             const numVal = type === 'number' ? Number(input.value) : 0;
             const strVal = type !== 'number' ? input.value : undefined;
-            const finalVal = numVal > 0 ? numVal : (strVal || undefined);
+            const finalVal = numVal > 0 ? numVal : strVal || undefined;
             (c as any)[key] = finalVal;
             this._fireConfigChanged();
           });
@@ -163,11 +183,13 @@ export class JDownloaderCardEditor extends HTMLElement {
 
   private _fireConfigChanged(): void {
     try {
-      this.dispatchEvent(new CustomEvent('config-changed', {
-        bubbles: true,
-        composed: true,
-        detail: { config: this._config },
-      }));
+      this.dispatchEvent(
+        new CustomEvent('config-changed', {
+          bubbles: true,
+          composed: true,
+          detail: { config: this._config },
+        }),
+      );
     } catch {
       // ignore
     }

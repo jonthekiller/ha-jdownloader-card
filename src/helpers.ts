@@ -164,7 +164,9 @@ export function groupFoldersByParent(folders: string[]): FolderGroup[] {
   }
 
   const groups: FolderGroup[] = [];
-  for (const [parent, children] of [...parentMap.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+  for (const [parent, children] of [...parentMap.entries()].sort((a, b) =>
+    a[0].localeCompare(b[0]),
+  )) {
     groups.push({ parent, folders: children.sort((a, b) => a.localeCompare(b)) });
   }
 
