@@ -3,7 +3,8 @@
  */
 export const CARD_NAME = 'jdownloader-card';
 export const EDITOR_NAME = 'jdownloader-card-editor';
-export const CARD_VERSION = '1.0.0';
+export const CARD_VERSION = __BUILD_VERSION__;
+declare const __BUILD_VERSION__: string;
 
 /** Domain of the new integration */
 export const INTEGRATION_DOMAIN = 'jdownloader';

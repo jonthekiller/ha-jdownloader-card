@@ -67,7 +67,7 @@ interface LovelaceCardEditor {
 // ─── Register Card ──────────────────────────────────────────────────────────
 
 console.info(
-  `%c  ${CARD_NAME}  \n%c  v${CARD_VERSION}`,
+  `%c  ${CARD_NAME}  \n%c  ${CARD_VERSION}`,
   'color: orange; font-weight: bold; background: black',
   'color: white; font-weight: bold; background: dimgray',
 );
