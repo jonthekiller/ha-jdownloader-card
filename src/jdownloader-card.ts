@@ -424,9 +424,8 @@ export class JDownloaderCard extends LitElement {
       }
       this._showToastMessage(localize(this.hass!.language, 'action', 'start_success'), 'success');
     } finally {
-      setTimeout(() => {
-        this.actionFlash = null;
-      }, 500);
+      setTimeout(() => { this.actionFlash = null; }, 500);
+      setTimeout(() => this.requestUpdate(), 1000);
     }
   }
 
@@ -436,9 +435,8 @@ export class JDownloaderCard extends LitElement {
       await this._callService(INTEGRATION_DOMAIN, 'pause', {});
       this._showToastMessage(localize(this.hass!.language, 'action', 'pause_success'), 'success');
     } finally {
-      setTimeout(() => {
-        this.actionFlash = null;
-      }, 500);
+      setTimeout(() => { this.actionFlash = null; }, 500);
+      setTimeout(() => this.requestUpdate(), 1000);
     }
   }
 
@@ -448,9 +446,8 @@ export class JDownloaderCard extends LitElement {
       await this._callService(INTEGRATION_DOMAIN, 'resume', {});
       this._showToastMessage(localize(this.hass!.language, 'action', 'resume_success'), 'success');
     } finally {
-      setTimeout(() => {
-        this.actionFlash = null;
-      }, 500);
+      setTimeout(() => { this.actionFlash = null; }, 500);
+      setTimeout(() => this.requestUpdate(), 1000);
     }
   }
 
@@ -460,18 +457,22 @@ export class JDownloaderCard extends LitElement {
       await this._callService(INTEGRATION_DOMAIN, 'stop', {});
       this._showToastMessage(localize(this.hass!.language, 'action', 'stop_success'), 'success');
     } finally {
-      setTimeout(() => {
-        this.actionFlash = null;
-      }, 500);
+      setTimeout(() => { this.actionFlash = null; }, 500);
+      setTimeout(() => this.requestUpdate(), 1000);
     }
   }
 
   private async _cleanFinished(): Promise<void> {
-    await this._callService(INTEGRATION_DOMAIN, 'clean_finished', {});
-    this._showToastMessage(
-      localize(this.hass!.language, 'action', 'clean_finished_success'),
-      'success',
-    );
+    try {
+      await this._callService(INTEGRATION_DOMAIN, 'clean_finished', {});
+      this._showToastMessage(
+        localize(this.hass!.language, 'action', 'clean_finished_success'),
+        'success',
+      );
+      setTimeout(() => this.requestUpdate(), 1000);
+    } catch {
+      this._showToastMessage(localize(this.hass!.language, 'add_link', 'error_failed'), 'error');
+    }
   }
 
   private async _moveToDownload(packageUuid: number): Promise<void> {
@@ -483,6 +484,7 @@ export class JDownloaderCard extends LitElement {
         localize(this.hass!.language, 'action', 'move_to_download_success'),
         'success',
       );
+      setTimeout(() => this.requestUpdate(), 1000);
     } catch {
       this._showToastMessage(localize(this.hass!.language, 'add_link', 'error_failed'), 'error');
     }
@@ -497,6 +499,7 @@ export class JDownloaderCard extends LitElement {
         localize(this.hass!.language, 'action', 'delete_from_linkgrabber_success'),
         'success',
       );
+      setTimeout(() => this.requestUpdate(), 1000);
     } catch {
       this._showToastMessage(localize(this.hass!.language, 'add_link', 'error_failed'), 'error');
     }
@@ -546,6 +549,7 @@ export class JDownloaderCard extends LitElement {
       this._packageName = '';
       this.showAddLinkForm = false;
       this._showToastMessage(localize(this.hass!.language, 'add_link', 'success'), 'success');
+      setTimeout(() => this.requestUpdate(), 1000);
     } catch {
       this._showToastMessage(localize(this.hass!.language, 'add_link', 'error_failed'), 'error');
     }

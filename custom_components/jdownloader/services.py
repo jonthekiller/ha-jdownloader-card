@@ -1,5 +1,6 @@
 """Services for JDownloader Local API integration."""
 
+import asyncio
 import logging
 
 import homeassistant.helpers.config_validation as cv
@@ -44,6 +45,16 @@ from .const import (
 from .coordinator import JDownloaderCoordinator
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _async_refresh(hass: HomeAssistant) -> None:
+    """Schedule a coordinator refresh 2s after an action."""
+    async def _refresh_later() -> None:
+        await asyncio.sleep(2)
+        coordinator = _get_coordinator(hass)
+        await coordinator.async_refresh()
+    asyncio.create_task(_refresh_later())
+
 
 # Service schemas
 ADD_LINK_SCHEMA = vol.Schema(
@@ -111,6 +122,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
         try:
             result = await coordinator._api_call(API_ADD_LINKS, post_data)
             _LOGGER.info("Added %d links to JDownloader: %s", len(links), result)
+            _async_refresh(hass)
         except Exception as err:  # pylint: disable=broad-except
             raise HomeAssistantError(f"Failed to add links: {err}") from err
 
@@ -148,6 +160,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             # Step 2: start the download controller
             result = await coordinator._api_call(API_START)
             _LOGGER.info("Started downloads: %s", result)
+            _async_refresh(hass)
         except Exception as err:  # pylint: disable=broad-except
             raise HomeAssistantError(f"Failed to start downloads: {err}") from err
 
@@ -157,6 +170,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
         try:
             result = await coordinator._api_call(API_STOP)
             _LOGGER.info("Stopped downloads: %s", result)
+            _async_refresh(hass)
         except Exception as err:  # pylint: disable=broad-except
             raise HomeAssistantError(f"Failed to stop downloads: {err}") from err
 
@@ -167,6 +181,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             # GET /downloadcontroller/pause?value=true (per API doc)
             result = await coordinator._api_call(f"{API_PAUSE}?value=true")  # type: ignore[arg-type]
             _LOGGER.info("Paused downloads: %s", result)
+            _async_refresh(hass)
         except Exception as err:  # pylint: disable=broad-except
             raise HomeAssistantError(f"Failed to pause downloads: {err}") from err
 
@@ -176,6 +191,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
         try:
             result = await coordinator._api_call(f"{API_PAUSE}?value=false")  # type: ignore[arg-type]
             _LOGGER.info("Resumed downloads: %s", result)
+            _async_refresh(hass)
         except Exception as err:  # pylint: disable=broad-except
             raise HomeAssistantError(f"Failed to resume downloads: {err}") from err
 
@@ -188,6 +204,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             post_data: dict[str, int] = {"limit": limit_bytes}
             result = await coordinator._api_call(API_SET_DOWNLOAD_LIMIT, post_data)
             _LOGGER.info("Set speed limit to %d KB/s: %s", limit_kb, result)
+            _async_refresh(hass)
         except Exception as err:  # pylint: disable=broad-except
             raise HomeAssistantError(f"Failed to set speed limit: {err}") from err
 
@@ -253,6 +270,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             _LOGGER.warning("Failed to clean failed from linkgrabber: %s", err)
 
         _LOGGER.info("Cleanup complete: %d operations executed", cleanup_count)
+        _async_refresh(hass)
 
     async def _move_to_download(service_call: ServiceCall) -> None:
         """Move packages from Linkgrabber to Download List.
@@ -270,6 +288,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             url = f"{API_MOVE_TO_DOWNLOAD_LIST}?linkIds=%5B%5D&packageIds={url_quote(ids_json, safe='')}"
             result = await coordinator._api_call(url)  # type: ignore[arg-type]
             _LOGGER.info("Moved %d packages to download list: %s", len(package_ids), result)
+            _async_refresh(hass)
         except Exception as err:  # pylint: disable=broad-except
             raise HomeAssistantError(f"Failed to move to download list: {err}") from err
 
@@ -289,6 +308,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             )
             result = await coordinator._api_call(url)  # type: ignore[arg-type]
             _LOGGER.info("Deleted %d packages from linkgrabber: %s", len(package_uuids), result)
+            _async_refresh(hass)
         except Exception as err:  # pylint: disable=broad-except
             raise HomeAssistantError(f"Failed to delete from linkgrabber: {err}") from err
 
