@@ -778,7 +778,6 @@ export class JDownloaderCard extends LitElement {
             class="add-link-toggle"
             @click=${() => {
             this.showAddLinkForm = true;
-            this._onFolderFocus();
           }}
           >
             🔗 ${localize(lang, 'action', 'add_link')}

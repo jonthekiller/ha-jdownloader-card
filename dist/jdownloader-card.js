@@ -569,7 +569,7 @@ function r(r2) {
   return n2({ ...r2, state: true, attribute: false });
 }
 const CARD_NAME = "jdownloader-card";
-const CARD_VERSION = "v2026-08-10-11:25:54";
+const CARD_VERSION = "v2026-12-17-21:11:32";
 const INTEGRATION_DOMAIN = "jdownloader";
 const DEFAULT_ENTITY_PREFIX = "sensor.jdownloader";
 const DEFAULT_REFRESH_INTERVAL = 5;
@@ -2283,6 +2283,7 @@ let JDownloaderCard = class extends i {
       setTimeout(() => {
         this.actionFlash = null;
       }, 500);
+      setTimeout(() => this.requestUpdate(), 1e3);
     }
   }
   async _togglePause() {
@@ -2294,6 +2295,7 @@ let JDownloaderCard = class extends i {
       setTimeout(() => {
         this.actionFlash = null;
       }, 500);
+      setTimeout(() => this.requestUpdate(), 1e3);
     }
   }
   async _toggleResume() {
@@ -2305,6 +2307,7 @@ let JDownloaderCard = class extends i {
       setTimeout(() => {
         this.actionFlash = null;
       }, 500);
+      setTimeout(() => this.requestUpdate(), 1e3);
     }
   }
   async _toggleStop() {
@@ -2316,14 +2319,20 @@ let JDownloaderCard = class extends i {
       setTimeout(() => {
         this.actionFlash = null;
       }, 500);
+      setTimeout(() => this.requestUpdate(), 1e3);
     }
   }
   async _cleanFinished() {
-    await this._callService(INTEGRATION_DOMAIN, "clean_finished", {});
-    this._showToastMessage(
-      localize(this.hass.language, "action", "clean_finished_success"),
-      "success"
-    );
+    try {
+      await this._callService(INTEGRATION_DOMAIN, "clean_finished", {});
+      this._showToastMessage(
+        localize(this.hass.language, "action", "clean_finished_success"),
+        "success"
+      );
+      setTimeout(() => this.requestUpdate(), 1e3);
+    } catch {
+      this._showToastMessage(localize(this.hass.language, "add_link", "error_failed"), "error");
+    }
   }
   async _moveToDownload(packageUuid) {
     try {
@@ -2334,6 +2343,7 @@ let JDownloaderCard = class extends i {
         localize(this.hass.language, "action", "move_to_download_success"),
         "success"
       );
+      setTimeout(() => this.requestUpdate(), 1e3);
     } catch {
       this._showToastMessage(localize(this.hass.language, "add_link", "error_failed"), "error");
     }
@@ -2347,6 +2357,7 @@ let JDownloaderCard = class extends i {
         localize(this.hass.language, "action", "delete_from_linkgrabber_success"),
         "success"
       );
+      setTimeout(() => this.requestUpdate(), 1e3);
     } catch {
       this._showToastMessage(localize(this.hass.language, "add_link", "error_failed"), "error");
     }
@@ -2382,6 +2393,7 @@ let JDownloaderCard = class extends i {
       this._packageName = "";
       this.showAddLinkForm = false;
       this._showToastMessage(localize(this.hass.language, "add_link", "success"), "success");
+      setTimeout(() => this.requestUpdate(), 1e3);
     } catch {
       this._showToastMessage(localize(this.hass.language, "add_link", "error_failed"), "error");
     }
@@ -2565,7 +2577,6 @@ let JDownloaderCard = class extends i {
             class="add-link-toggle"
             @click=${() => {
         this.showAddLinkForm = true;
-        this._onFolderFocus();
       }}
           >
             🔗 ${localize(lang, "action", "add_link")}
