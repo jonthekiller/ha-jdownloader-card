@@ -6,3 +6,7 @@ node_modules/
 dist/
 !dist/*.js
 test_*.py
+
+# local git worktrees (not part of the repo)
+.worktrees/
+__pycache__/
